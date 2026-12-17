@@ -1891,3 +1891,4 @@ summary {
     font-size: 14px;
   }
 }
+button[hidden] { display: none; }

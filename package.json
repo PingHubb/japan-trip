@@ -5,7 +5,8 @@
     "dev": "vite",
     "build": "vite build",
     "preview": "vite preview",
-    "test": "node --test"
+    "test": "node --test",
+    "build:pages": "node scripts/pages.mjs"
   },
   "description": "A bilingual pocket itinerary for winter in Japan",
   "private": true,

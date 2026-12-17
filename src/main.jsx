@@ -150,7 +150,7 @@ function App() {
     setTab(0)
     setDay(i)
     close()
-    history.replaceState(null, '', '?day=' + (i + 1))
+    if (location.protocol !== 'file:') history.replaceState(null, '', '?day=' + (i + 1) + location.hash)
     requestAnimationFrame(() => {
       const e = tabs.current
       if (e && (focus || e.getBoundingClientRect().top <= 2))
@@ -210,7 +210,7 @@ function App() {
       <header>
         <div className="wrap top">
           <button className="brand" onClick={() => changeTab(0)}>
-            <img src="/fuji.svg" alt="" />
+            <img src={import.meta.env.BASE_URL + 'fuji.svg'} alt="" />
             Japan Trip
           </button>
           <nav>
@@ -970,7 +970,7 @@ function Plans() {
 function Share() {
   const { t, d, day, notes } = useTrip()
   const [message, set] = useState('')
-  const link = location.origin + location.pathname + '?day=' + (d + 1)
+  const link = location.origin + location.pathname + '?day=' + (d + 1) + location.hash
   const text = [
     dateLabel(d, t) + ' · ' + t(titles[d]),
     ...day.map(
@@ -1031,7 +1031,7 @@ function Share() {
           <Copy />
           {t('Copy plan|複製行程')}
         </button>
-        <button className="btn" onClick={() => copy(link)}>
+        <button hidden={location.protocol === 'file:'} className="btn" onClick={() => copy(link)}>
           <Link2 />
           {t('Copy day link|複製當日連結')}
         </button>

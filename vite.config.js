@@ -13,7 +13,7 @@ export default defineConfig({
         theme_color: '#fffefa',
         display: 'standalone',
         icons: [192, 512].map((size) => ({
-          src: '/icon-' + size + '.png',
+          src: 'icon-' + size + '.png',
           sizes: size + 'x' + size,
           type: 'image/png',
         })),
