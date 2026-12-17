@@ -1,6 +1,6 @@
 # Japan Trip
 
-A private nine-day travel planner for two. English and Traditional Chinese, with Cantonese notes. Open a date, tap a stop for the journey, or tap the timeline icon to check it off. Plans on days 2, 3, 7 and 9 control the optional schedules. Use Places to find other stops, filter the original 40 pins, or add a timed visit.
+A nine-day travel planner for two. English and Traditional Chinese, with Cantonese notes. Open a date, tap a stop for the journey, or tap the timeline icon to check it off. Plans on days 2, 3, 7 and 9 control the optional schedules. Use Places to find other stops, filter the original 40 pins, or add a timed visit.
 
 ## Local development
 
@@ -14,7 +14,7 @@ npm run build
 npm run preview
 ```
 
-Run the production build over HTTPS or localhost for offline caching. After the first online load, the service worker stores app files, local flight geography, and itinerary data. A browser may evict this cache. Street tiles, location lookups, sign-in and external navigation require network access. The device browser stores favorites, selected plans, extra stops, notes, packing checks and completion. It does not sync across phones. Share a plain text snapshot of the selected day, including notes, without granting site access.
+Run the production build over HTTPS or localhost for offline caching. After the first online load, the service worker stores app files, local flight geography, and itinerary data. A browser may evict this cache. Street tiles, location lookups, sign-in and external navigation require network access. The device browser stores favorites, selected plans, extra stops, notes, packing checks and completion. It does not sync across phones. Anyone with the link can open the full site without signing in. Share a plain text snapshot to include your choices and notes.
 
 ## Data and assumptions
 

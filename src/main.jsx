@@ -1033,14 +1033,14 @@ function Share() {
         </button>
         <button className="btn" onClick={() => copy(link)}>
           <Link2 />
-          {t('Copy private link|複製私人連結')}
+          {t('Copy day link|複製當日連結')}
         </button>
       </div>
       <strong role="status">{t(message)}</strong>
       <textarea readOnly rows="8" value={text} />
       <p className="fine">
         {t(
-          'The site link requires access. Choices, favourites, notes and checks stay in this browser. Text shares reflect your current choices.|網站連結需要存取權。方案、喜愛、筆記同剔號只存喺本機瀏覽器，分享文字會用目前方案。',
+          'Anyone with the link can open the full trip without signing in. Choices, favourites, notes and checks stay in this browser. Text shares reflect your current choices.|任何人有連結就可以睇完整行程，唔使登入。方案、喜愛、筆記同剔號只存喺本機瀏覽器，分享文字會用目前方案。',
         )}
       </p>
     </>
