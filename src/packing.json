@@ -1,0 +1,247 @@
+[
+ [
+  "rental",
+  "雪具租借包啲乜？確認有冇雪褸、雪褲、手套、雪鏡、頭盔；租借通常未必包手套／雪鏡／冷帽，未包先自己帶。",
+  false
+ ],
+ [
+  "esim",
+  "平 eSIM 出發前裝好，條線改名「日本」，數據漫遊保持關閉，到日本先開。",
+  false
+ ],
+ [
+  "sunscreen",
+  "SPF50+ 防曬＋防曬潤唇膏：療程後加雪地反光，兩個人都要用。",
+  true
+ ],
+ [
+  "p-pass",
+  "護照、信用卡、少量日圓同硬幣",
+  false
+ ],
+ [
+  "p-qr",
+  "Visit Japan Web QR 截圖＋紙本後備",
+  false
+ ],
+ [
+  "p-phone",
+  "手機、充電線、尿袋（只可隨身）、耳機",
+  false
+ ],
+ [
+  "p-suica",
+  "Apple Wallet Suica／Pasmo 增值：Azusa 特急券以外仲要俾基本車費",
+  false
+ ],
+ [
+  "p-base",
+  "保暖底衫褲 2 套",
+  true
+ ],
+ [
+  "p-underwear",
+  "底褲",
+  true
+ ],
+ [
+  "p-socks",
+  "襪",
+  true
+ ],
+ [
+  "p-top",
+  "上衣／毛衣 4 件、長褲 2 條",
+  false
+ ],
+ [
+  "p-coat",
+  "羽絨／抓毛外套＋防水外套（20號大雨）",
+  false
+ ],
+ [
+  "p-shoes",
+  "防水波鞋著住去；拖鞋一對",
+  false
+ ],
+ [
+  "p-pj",
+  "睡衣（The Phat Packers 冇提供）",
+  false
+ ],
+ [
+  "p-snowwear",
+  "雪褸＋雪褲",
+  true
+ ],
+ [
+  "p-protect",
+  "滑雪護臀＋護膝",
+  true
+ ],
+ [
+  "p-goggles",
+  "滑雪鏡",
+  true
+ ],
+ [
+  "p-ski",
+  "滑雪面罩、雪襪 2 對、滑雪手套、冷帽",
+  true
+ ],
+ [
+  "p-skin",
+  "防曬、保濕面霜、B5+、潤唇膏、面膜",
+  false
+ ],
+ [
+  "p-personal",
+  "個人用品",
+  true
+ ],
+ [
+  "p-razor",
+  "剃鬚刀／剃鬚用品",
+  false
+ ],
+ [
+  "p-nail-clipper",
+  "指甲鉗",
+  false
+ ],
+ [
+  "p-cotton-swabs",
+  "棉花棒",
+  false
+ ],
+ [
+  "p-med",
+  "常用藥、止痛／腸胃藥、膠布、水泡貼",
+  false
+ ],
+ [
+  "h-pass",
+  "護照、信用卡、少量日圓",
+  false
+ ],
+ [
+  "h-qr",
+  "Visit Japan Web QR 截圖＋紙本後備",
+  false
+ ],
+ [
+  "h-sim",
+  "實體 SIM＋APN 說明紙＋SIM 針＋收原卡嘅細袋；到日本先插",
+  false
+ ],
+ [
+  "h-phone",
+  "手機、充電線、尿袋（只可隨身）、耳機",
+  false
+ ],
+ [
+  "h-base",
+  "保暖底衫褲 2 套",
+  false
+ ],
+ [
+  "h-top",
+  "上衣 4 件、下身 3 套、內衣褲襪 5 套",
+  false
+ ],
+ [
+  "h-coat",
+  "羽絨外套、防水外套、圍巾",
+  false
+ ],
+ [
+  "h-shoes",
+  "防水靴／波鞋、拖鞋",
+  false
+ ],
+ [
+  "h-pj",
+  "睡衣（The Phat Packers 冇提供）",
+  false
+ ],
+ [
+  "h-ski",
+  "雪襪 2 對、冷帽、面罩／頸套、頭髮橡筋",
+  false
+ ],
+ [
+  "h-skin",
+  "防曬、保濕、潤唇膏、化妝品、卸妝",
+  false
+ ],
+ [
+  "h-med",
+  "常用藥、女性用品、膠布",
+  false
+ ],
+ [
+  "s-plug",
+  "日本 A 型兩腳插頭 2 個＋多口充電器（拖板可免）",
+  false
+ ],
+ [
+  "s-umbrella",
+  "摺傘 2 把、防水手機袋、密實袋／乾濕分離袋",
+  false
+ ],
+ [
+  "s-tooth",
+  "牙刷牙膏：上野酒店有，但 The Phat Packers 冇牙刷",
+  false
+ ],
+ [
+  "s-laundry",
+  "洗衣袋＋污衣袋；上野同白馬都有洗衣設備，唔使帶足 9 日衫",
+  false
+ ],
+ [
+  "s-warm",
+  "暖包、濕紙巾、紙巾、零食",
+  false
+ ],
+ [
+  "s-space",
+  "預留回程空間：每人寄艙 20kg，手提只係隨身物品",
+  false
+ ],
+ [
+  "o-flight",
+  "去程／回程航班資料截圖",
+  false
+ ],
+ [
+  "o-hotel",
+  "三間住宿日文地址＋電話截圖",
+  false
+ ],
+ [
+  "o-azusa",
+  "Azusa 83 特急券冇 QR，準備登入 eki-net，另購基本車票",
+  false
+ ],
+ [
+  "o-lift",
+  "4 張栂池 lift ticket QR 截圖",
+  false
+ ],
+ [
+  "o-lesson",
+  "Evergreen 集合地點：栂池 Gondola 山腳，09:30 到",
+  false
+ ],
+ [
+  "o-clinic",
+  "UBCLINIC 地址截圖（20號 21:00）",
+  false
+ ],
+ [
+  "o-insurance",
+  "旅遊保險資料離線截圖",
+  false
+ ]
+]

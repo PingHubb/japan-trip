@@ -1,0 +1,11 @@
+node_modules/
+dist/
+.env*
+*.pem
+*.key
+*.zip
+*.pdf
+*credentials*
+*.log
+.DS_Store
+.wrangler/

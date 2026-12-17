@@ -1,0 +1,1303 @@
+import React, { useState, useEffect, useRef, useMemo, createContext, useContext } from 'react'
+import { createRoot } from 'react-dom/client'
+import {
+  CalendarDays,
+  MapPin,
+  Ticket,
+  Luggage,
+  Share2,
+  Map as MapIcon,
+  Plane,
+  BusFront,
+  TrainFront,
+  BedDouble,
+  Utensils,
+  ShoppingBag,
+  Coffee,
+  MountainSnow,
+  Bell,
+  ChevronRight,
+  ChevronLeft,
+  Plus,
+  X,
+  Check,
+  Clock3,
+  Route,
+  Navigation,
+  ExternalLink,
+  Heart,
+  ArrowRight,
+  ArrowLeftRight,
+  Search,
+  LocateFixed,
+  Star,
+  Copy,
+  Trash2,
+  NotebookPen,
+  Link2,
+  Globe2,
+  CheckCircle2,
+  Info,
+  CalendarPlus,
+  Send,
+  MapPinned,
+} from 'lucide-react'
+import { TravelMap, dayPins } from './Map'
+import { places, allPlaces, kindNames, picks, artFor, km, distance, pinLink, directions } from './places'
+import { buildDays, weekdays, locations, titles, choices, options, homes, statuses } from './days'
+import { Packing } from './Packing'
+import './style.css'
+
+const Trip = createContext()
+const useTrip = () => useContext(Trip)
+const icons = {
+  flight: Plane,
+  rail: TrainFront,
+  bus: BusFront,
+  stay: BedDouble,
+  food: Utensils,
+  cafe: Coffee,
+  shop: ShoppingBag,
+  bag: Luggage,
+  ski: MountainSnow,
+  todo: Bell,
+  pin: MapPin,
+}
+const sections = [
+  ['Itinerary|行程', CalendarDays],
+  ['Places|地點', MapPin],
+  ['Bookings|預訂', Ticket],
+  ['Packing|行李', Luggage],
+]
+const today = () => {
+  const localDate = new Date(Date.now() + 9 * 3600_000).toISOString().slice(0, 10)
+  return localDate.startsWith('2026-12-') ? Number(localDate.slice(-2)) - 19 : -1
+}
+const dateLabel = (d, t) =>
+  t(weekdays[d] + ', Dec ' + (19 + d) + '|12月' + (19 + d) + '日 週' + '六日一二三四五六日'[d])
+function useSaved(key, initial) {
+  const k = 'winter26:' + key
+  const [value, set] = useState(() => {
+    try {
+      return JSON.parse(localStorage.getItem(k)) ?? initial
+    } catch {
+      return initial
+    }
+  })
+  useEffect(() => {
+    try {
+      localStorage.setItem(k, JSON.stringify(value))
+    } catch {
+      document.body.classList.add('unsaved')
+    }
+  }, [k, value])
+  return [value, set]
+}
+const Art = ({ n }) => <div aria-hidden="true" className={'art art' + n} />
+const Out = ({ to, children, className = 'action' }) => (
+  <a href={to} className={className} target="_blank" rel="noreferrer">
+    {children}
+  </a>
+)
+function Tag({ s }) {
+  const { t, done, d } = useTrip()
+  const complete = done[d + '-' + s.id]
+  return (
+    <span className={'tag ' + (complete ? 'booked' : s.status)}>
+      {(complete || s.status === 'booked') && <Check size={13} strokeWidth={3} />}
+      {t(complete ? 'Done|完成' : statuses[s.status])}
+    </span>
+  )
+}
+
+function App() {
+  const [zh, setZh] = useSaved('zh', false),
+    [plan, setPlan] = useSaved('plan', {}),
+    [extras, setExtras] = useSaved('extra', {}),
+    [hearts, setHearts] = useSaved('hearts', picks),
+    [done, setDone] = useSaved('done', {}),
+    [notes, setNotes] = useSaved('notes', {}),
+    [checks, setChecks] = useSaved('packed', {})
+  const query = Number(new URLSearchParams(location.search).get('day')) - 1
+  const [d, setDay] = useState(() => [query, today(), 0].find((v) => v >= 0 && v <= 8 && Number.isInteger(v)))
+  const [tab, setTab] = useState(0),
+    [stack, setStack] = useState([]),
+    [toast, msg] = useState(''),
+    [online, setOnline] = useState(navigator.onLine)
+  const timer = useRef(),
+    tabs = useRef()
+  const t = (text = '') => text.split('|')[zh ? 1 : 0] || text.split('|')[0]
+  const days = useMemo(() => buildDays(plan, extras), [plan, extras])
+  const day = days[d],
+    flight = d === 0 || d === 8
+  const pins = dayPins(day),
+    route = flight ? (d === 0 ? ['hkg', 'tpe', 'nrt'] : ['hnd', 'hkg']).map((id) => places[id]) : pins
+  const open = (type, data = {}) => setStack((s) => [...s, { type, ...data }])
+  const back = () => setStack((s) => s.slice(0, -1)),
+    close = () => setStack([])
+  const notify = (value) => {
+    msg(t(value))
+    clearTimeout(timer.current)
+    timer.current = setTimeout(() => msg(''), 2600)
+  }
+  const changeTab = (n) => {
+    setTab(n)
+    close()
+    scrollTo(0, 0)
+  }
+  function goTo(i, focus = false) {
+    if (i < 0 || i > 8) return
+    setTab(0)
+    setDay(i)
+    close()
+    history.replaceState(null, '', '?day=' + (i + 1))
+    requestAnimationFrame(() => {
+      const e = tabs.current
+      if (e && (focus || e.getBoundingClientRect().top <= 2))
+        scrollTo(0, window.scrollY + document.querySelector('.hero').getBoundingClientRect().bottom)
+    })
+  }
+  useEffect(() => {
+    let el = tabs.current?.querySelector('[aria-pressed=true]')
+    if (el)
+      el.parentElement.scrollLeft = el.offsetLeft - el.parentElement.clientWidth / 2 + el.offsetWidth / 2
+  }, [d, tab])
+  useEffect(() => {
+    document.documentElement.lang = zh ? 'zh-HK' : 'en'
+  }, [zh])
+  useEffect(() => {
+    function update() {
+      setOnline(navigator.onLine)
+    }
+    window.addEventListener('offline', update)
+    window.addEventListener('online', update)
+    return () => {
+      window.removeEventListener('offline', update)
+      window.removeEventListener('online', update)
+    }
+  }, [])
+  const modal = stack.at(-1)
+  const context = {
+    zh,
+    t,
+    d,
+    days,
+    day,
+    goTo,
+    changeTab,
+    route,
+    pins,
+    flight,
+    open,
+    back,
+    close,
+    notify,
+    plan,
+    setPlan,
+    extras,
+    setExtras,
+    hearts,
+    setHearts,
+    done,
+    setDone,
+    notes,
+    setNotes,
+    checks,
+    setChecks,
+  }
+  return (
+    <Trip.Provider value={context}>
+      <header>
+        <div className="wrap top">
+          <button className="brand" onClick={() => changeTab(0)}>
+            <img src="/fuji.svg" alt="" />
+            Japan Trip
+          </button>
+          <nav>
+            {sections.map(([name, Icon], i) => (
+              <button key={name} aria-current={i === tab ? 'page' : undefined} onClick={() => changeTab(i)}>
+                <Icon size={19} />
+                {t(name)}
+              </button>
+            ))}
+          </nav>
+          <div className="utils">
+            <button
+              className="language"
+              onClick={() => setZh(!zh)}
+              aria-label={zh ? 'Switch to English' : '切換繁體中文'}
+            >
+              <Globe2 size={18} />
+              {zh ? 'EN' : '繁中'}
+            </button>
+            <button
+              className="icon-btn"
+              onClick={() => open('share')}
+              title={t('Share day|分享行程')}
+              aria-label={t('Share day|分享行程')}
+            >
+              <Share2 size={19} />
+            </button>
+            <button
+              className="couple"
+              onClick={() => open('travel')}
+              aria-label={t('Ping and Hung · trip essentials|平同 Hung · 旅遊資料')}
+            >
+              <span>👦🏻</span>
+              <span>🐻</span>
+            </button>
+          </div>
+        </div>
+      </header>
+      <main className="wrap">
+        {!online && (
+          <p className="notice">
+            {t(
+              'Offline · the plan is here. Maps and live directions need internet.|離線 · 行程仍然可用，地圖同即時導航需要上網。',
+            )}
+          </p>
+        )}
+        <p className="save-warning">
+          {t(
+            'Browser storage is unavailable. Changes last until you reload.|瀏覽器未能儲存，重新載入後會失去更改。',
+          )}
+        </p>
+        {tab === 0 && (
+          <>
+            <section className="hero">
+              <div className="hero-copy">
+                <h1>
+                  {t('Winter in Japan|冬日日本')}
+                  <span className="seal">冬旅</span>
+                </h1>
+                <p>
+                  <CalendarDays />
+                  {t('Dec 19 – 27, 2026|2026 年 12 月 19 – 27 日')}
+                  <i /> {t('9 days|9 日')}
+                </p>
+                <p>
+                  <MapPin />
+                  {t('Tokyo|東京')}
+                  <ArrowRight />
+                  {t('Hakuba|白馬')}
+                  <ArrowRight />
+                  {t('Matsumoto|松本')}
+                </p>
+              </div>
+            </section>
+            <div className="days" ref={tabs}>
+              <div className="scroller">
+                {locations.map((loc, i) => (
+                  <button key={i} onClick={() => goTo(i)} aria-pressed={i === d}>
+                    <span>{dateLabel(i, t)}</span>
+                    <strong>{t(loc)}</strong>
+                  </button>
+                ))}
+              </div>
+            </div>
+            <Schedule />
+          </>
+        )}
+        {tab === 1 && <Explore />}
+        {tab === 2 && <Bookings />}
+        {tab === 3 && <Packing {...context} />}
+      </main>
+      {modal && <Modal key={stack.length} data={modal} nested={stack.length > 1} />}
+      {toast && !modal && (
+        <div role="status" className="toast">
+          {toast}
+        </div>
+      )}
+    </Trip.Provider>
+  )
+}
+function Schedule() {
+  const { t, d, day, flight, route, open, goTo, notes, done, setDone, notify } = useTrip()
+  const [mapView, setMapView] = useState(false)
+  const [ground, setGround] = useState(false)
+  const local = flight && ground
+  const shown = local
+    ? dayPins(day.filter((s) => s.icon !== 'flight' && (d !== 0 || s.zone === 'JST')))
+    : route
+  const sequence = day.flatMap((s) =>
+    !s.from || s.icon === 'flight' || (d === 0 && s.zone !== 'JST')
+      ? []
+      : [[places[s.from].point, places[s.place].point]],
+  )
+  const map = (
+    <>
+      <TravelMap
+        t={t}
+        pins={shown}
+        segments={sequence}
+        flight={flight && !local}
+        onPin={(p) => open('place', { p })}
+        expand={() => open('map', { local, pins: shown, segments: sequence })}
+      />
+      {flight && (
+        <button className="switch" onClick={() => setGround(!ground)}>
+          {ground ? <Plane /> : <MapPinned />}
+          {t(
+            ground
+              ? 'Show flight route|顯示飛行路線'
+              : d === 0
+                ? 'Narita to Ueno|成田到上野'
+                : 'Matsumoto to Haneda|松本到羽田',
+          )}
+          <ArrowLeftRight />
+        </button>
+      )}
+    </>
+  )
+  useEffect(() => {
+    setMapView(false)
+    setGround(false)
+  }, [d])
+  return (
+    <section className="itinerary">
+      <div className="day-content">
+        <div className="day-heading">
+          <h2>
+            <span>
+              {t('Day |第 ')}
+              {d + 1}
+              {t('| 日')}
+            </span>
+            {t(titles[d])}
+          </h2>
+          <div className="day-actions">
+            {options[d].length > 0 && (
+              <button className="btn" onClick={() => open('plans')}>
+                <ArrowLeftRight />
+                {t('Plans|方案')}
+              </button>
+            )}
+            <button className="btn mobile" onClick={() => setMapView(!mapView)}>
+              {mapView ? <CalendarDays /> : <MapIcon />}
+              {t(mapView ? 'List|行程' : 'Map|地圖')}
+            </button>
+            <button
+              className="icon-btn desktop"
+              onClick={() => open('note')}
+              aria-label={t('Day notes|當日筆記')}
+              title={t('Day notes|當日筆記')}
+            >
+              <NotebookPen size={19} />
+            </button>
+          </div>
+        </div>
+        {notes[d] && (
+          <button className="noted" onClick={() => open('note')}>
+            <NotebookPen />
+            {notes[d]}
+          </button>
+        )}
+        {mapView && (
+          <div className="mobile mobile-route">
+            {map}
+            <RouteList />
+          </div>
+        )}
+        <div className={mapView ? 'timeline hide-mobile' : 'timeline'}>
+          {day.map((s) => {
+            const Icon = icons[s.icon],
+              p = places[s.place],
+              prev = places[s.from]
+            const resume = done[d + '-' + s.id]
+            return (
+              <article className={'stop ' + s.icon + (resume ? ' complete' : '')} key={s.id}>
+                <div className="clock">
+                  <strong>{s.time}</strong>
+                  <small>{s.zone === 'TPE' ? t('Taipei|台北') : s.zone}</small>
+                </div>
+                <div className="rail">
+                  <button
+                    aria-label={
+                      t(resume ? 'Undo completion|取消完成' : 'Mark done|標為完成') + ' ' + t(s.title)
+                    }
+                    onClick={() => {
+                      setDone({ ...done, [d + '-' + s.id]: !resume })
+                      notify(resume ? 'Marked incomplete|已取消完成' : 'Stop completed|已完成行程')
+                    }}
+                  >
+                    {resume ? <Check /> : <Icon />}
+                  </button>
+                </div>
+                <button className="stop-card" onClick={() => open('stop', { s })}>
+                  <Art n={s.art ?? artFor(p)} />
+                  <div className="description">
+                    <h3>{t(s.title)}</h3>
+                    <p>{t(s.summary)}</p>
+                    <div className="facts">
+                      {s.icon === 'flight' && (
+                        <>
+                          <span>
+                            <Clock3 />
+                            {t(s.via).split(' · ')[1]}
+                          </span>
+                          <i />
+                        </>
+                      )}
+                      {prev && s.icon !== 'flight' && (
+                        <>
+                          <span>
+                            <Route />
+                            {distance(km(prev.point, p.point))}
+                          </span>
+                          {s.via.includes(' · ') && (
+                            <span className="duration">
+                              · {t(s.via).split(' · ')[1].replace('allow ', '~')}
+                            </span>
+                          )}
+                          <i />
+                        </>
+                      )}
+                      <Tag s={s} />
+                    </div>
+                  </div>
+                  <ChevronRight className="more" size={19} />
+                </button>
+              </article>
+            )
+          })}
+        </div>
+        <div className="end-tools">
+          <button className="btn" onClick={() => open('add')}>
+            <Plus />
+            {t('Add stop|加地點')}
+          </button>
+          <button className="btn" onClick={() => open('note')}>
+            <NotebookPen />
+            {t('Day notes|當日筆記')}
+          </button>
+          {d < 8 && (
+            <button className="btn next" onClick={() => goTo(d + 1, true)}>
+              {t('Next day|下一日')}
+              <ChevronRight />
+            </button>
+          )}
+        </div>
+        <p className="fine">
+          {t(
+            'Local times · Distances are straight-line estimates. Tap a stop for directions or its icon to mark it done.|當地時間 · 距離為直線估算。撳地點睇交通，撳圖示標記完成。',
+          )}
+        </p>
+      </div>
+      <aside className="desktop">
+        {map}
+        <div className="side-tools">
+          <button onClick={() => open('map', { local, pins: shown, segments: sequence })}>
+            <Route />
+            {t('Route details|路線詳情')}
+            <ChevronRight />
+          </button>
+          <button onClick={() => open('travel')}>
+            <Luggage />
+            {t('Trip essentials|旅遊資料')}
+            <ChevronRight />
+          </button>
+        </div>
+      </aside>
+    </section>
+  )
+}
+function RouteList() {
+  const { day, t, open } = useTrip()
+  return (
+    <div className="route-list">
+      {day.map((s) => (
+        <button key={s.id} onClick={() => open('stop', { s })}>
+          <strong>{s.time}</strong>
+          <div>
+            <b>{t(s.title)}</b>
+            <small>
+              {s.from
+                ? t(s.via) + ' · ' + distance(km(places[s.place].point, places[s.from].point))
+                : t(s.summary)}
+            </small>
+          </div>
+          <ChevronRight />
+        </button>
+      ))}
+      <p className="fine">
+        {t(
+          'Lines connect pins directly. Use directions for the actual route.|連線為直線示意。實際路徑請用導航。',
+        )}
+      </p>
+    </div>
+  )
+}
+function Modal({ data, nested }) {
+  const ref = useRef()
+  const { t, back, close, open, notes, setNotes, d, flight, route } = useTrip()
+  const { type, p, s } = data
+  const labels = {
+    stop: 'Stop details|行程詳情',
+    place: 'Place details|地點詳情',
+    share: 'Share your day|分享當日行程',
+    add: 'Add a stop|加入地點',
+    plans: 'Choose a plan|選擇方案',
+    note: 'Day notes|當日筆記',
+    map: 'Route details|路線詳情',
+    travel: 'Trip essentials|旅遊資料',
+  }
+  const [note, setNote] = useState(notes[d] || '')
+  useEffect(() => {
+    const dialog = ref.current,
+      previous = document.body.style.overflow
+    document.body.style.overflow = 'hidden'
+    dialog.showModal()
+    return () => {
+      document.body.style.overflow = previous
+      dialog.close()
+    }
+  }, [])
+  return (
+    <dialog
+      className={type === 'stop' ? 'detail' : type}
+      aria-label={t(labels[type])}
+      ref={ref}
+      onCancel={(e) => {
+        e.preventDefault()
+        back()
+      }}
+      onClick={(e) => {
+        if (e.target === ref.current) back()
+      }}
+    >
+      <div className="sheet">
+        <div className="modal-top">
+          {nested && (
+            <button className="icon-btn" aria-label={t('Back|返回')} onClick={back}>
+              <ChevronLeft />
+            </button>
+          )}
+          <h3>{t(labels[type])}</h3>
+          <button className="icon-btn" aria-label={t('Close|關閉')} onClick={close}>
+            <X />
+          </button>
+        </div>
+        <div className="modal-body">
+          {type === 'stop' && <StopDetail s={s} bookDay={data.bookDay} />}
+          {type === 'place' && <PlaceDetail p={p} />}
+          {type === 'plans' && <Plans />}
+          {type === 'share' && <Share />}
+          {type === 'travel' && <Essentials />}
+          {type === 'add' && <Add p={p} />}
+          {type === 'note' && (
+            <form
+              onSubmit={(e) => {
+                e.preventDefault()
+                setNotes({ ...notes, [d]: note })
+                close()
+              }}
+            >
+              <label>
+                {dateLabel(d, t)}
+                <textarea
+                  rows="6"
+                  maxLength={1600}
+                  value={note}
+                  onChange={(e) => setNote(e.target.value)}
+                  placeholder={t('A meeting point, dinner ideas…|集合地點、晚飯選擇…')}
+                />
+              </label>
+              <p className="fine">
+                {t(
+                  'Saved in this browser. Included when you share the day as text.|儲存喺呢個瀏覽器。分享文字行程會包括筆記。',
+                )}
+              </p>
+              <button className="action">
+                <Check />
+                {t('Save note|儲存筆記')}
+              </button>
+            </form>
+          )}
+          {type === 'map' && (
+            <>
+              <TravelMap
+                full
+                t={t}
+                flight={flight && !data.local}
+                pins={data.pins || route}
+                segments={data.segments}
+                explore={data.explore}
+                onPin={(p) => open('place', { p })}
+              />
+              {!data.explore && <RouteList />}
+            </>
+          )}
+        </div>
+      </div>
+    </dialog>
+  )
+}
+function LinkSet({ p, from, mode = 'transit', url }) {
+  const { t } = useTrip()
+  return (
+    <div className="link-set">
+      {mode !== 'flight' && (
+        <Out to={directions(p, from, mode)}>
+          <Navigation />
+          {t(from ? 'Get directions|查看交通路線' : 'Directions from here|由目前位置出發')}
+        </Out>
+      )}
+      <Out to={pinLink(p)} className="btn">
+        <MapPin />
+        {t('Google Maps|地圖位置')}
+      </Out>
+      {(url || p.url) && (
+        <Out to={url || p.url} className="btn">
+          <ExternalLink />
+          {t('Official site|官方網站')}
+        </Out>
+      )}
+    </div>
+  )
+}
+function StopDetail({ s, bookDay }) {
+  const { t, done, setDone, d: current, extras, setExtras, close, open, notify } = useTrip()
+  const d = bookDay ?? current
+  const k = d + '-' + s.id,
+    p = places[s.place],
+    from = places[s.from]
+  const mode =
+    s.icon === 'flight'
+      ? 'flight'
+      : s.via.startsWith('Taxi') || s.via.includes('shuttle')
+        ? 'driving'
+        : s.via.startsWith('Walk ·')
+          ? 'walking'
+          : 'transit'
+  return (
+    <>
+      <div className="detail-title">
+        <Art n={s.art ?? artFor(p)} />
+        <div>
+          <strong>
+            {dateLabel(d, t)} · {s.time} {s.zone === 'TPE' ? t('Taipei|台北') : s.zone}
+          </strong>
+          <h2>{t(s.title)}</h2>
+          <Tag s={s} />
+        </div>
+      </div>
+      <p>{t(s.summary)}</p>
+      <p>{t(s.detail)}</p>
+      {from && (
+        <div className="leg">
+          <b>
+            <Route />
+            {t(s.via)}
+          </b>
+          <p>
+            {from.name} → {p.name}
+          </p>
+          <small>
+            {distance(km(p.point, from.point))}{' '}
+            {t('straight line · check live times|直線距離 · 請查實際時間')}
+          </small>
+        </div>
+      )}
+      <button className="place-link" onClick={() => open('place', { p })}>
+        <MapPin />
+        {p.name}
+        <ChevronRight />
+      </button>
+      <LinkSet p={p} from={from} mode={mode} url={s.url} />
+      <button
+        className="btn wide"
+        onClick={() => {
+          setDone({ ...done, [k]: !done[k] })
+          close()
+          notify(done[k] ? 'Marked incomplete|已取消完成' : 'Stop completed|已完成行程')
+        }}
+      >
+        <CheckCircle2 />
+        {t(done[k] ? 'Undo completion|取消完成' : 'Mark as done|標為完成')}
+      </button>
+      {s.custom && (
+        <button
+          className="btn wide danger"
+          onClick={() => {
+            setExtras({ ...extras, [d]: extras[d].filter((x) => x.place !== s.place || x.time !== s.time) })
+            setDone({ ...done, [k]: false })
+            close()
+            notify('Stop removed|已移除地點')
+          }}
+        >
+          <Trash2 />
+          {t('Remove this extra stop|移除額外地點')}
+        </button>
+      )}
+    </>
+  )
+}
+function Favorite({ p }) {
+  const { hearts, setHearts, t } = useTrip(),
+    liked = hearts.includes(p.id)
+  return (
+    <button
+      className={'favorite ' + (liked ? 'liked' : '')}
+      aria-pressed={liked}
+      aria-label={t('Favorite |喜愛 ') + p.name}
+      onClick={() => setHearts(liked ? hearts.filter((i) => i !== p.id) : [...hearts, p.id])}
+    >
+      <Heart size={20} fill={liked ? 'currentColor' : 'none'} />
+    </button>
+  )
+}
+const cafeNotes = {
+  owl: [
+    '20 · 11:00, 13:00',
+    '21 · Full|21 · 已滿',
+    'Cancellation · 5% until 24h before, then 100%.|取消 · 提前 24 小時收 5%，之後收全費。',
+  ],
+  asak: [
+    '20 · Full|20 · 已滿',
+    '21 · 11:00, 11:30, 12:00, 14:00, 14:30, 15:00, 16:30, 17:00',
+    'Cancellation · 50% within 48h, 100% within 24h.|取消 · 48 小時內收 50%，24 小時內收全費。',
+  ],
+  cap: [
+    '20 · 11:45, 12:30, 15:00, 15:45, 16:30, 17:15',
+    '21 · 11:00, 12:30, 15:00, 15:45',
+    'Free cancellation at least 24h ahead.|提前最少 24 小時可免費取消。',
+  ],
+  oshi: [
+    '20 · 11:00, 11:45, 12:30, 15:45, 16:30, 17:15',
+    '21 · 11:45, 12:30, 15:00, 15:45, 16:30, 17:15',
+    'Free cancellation at least 24h ahead.|提前最少 24 小時可免費取消。',
+  ],
+}
+function PlaceDetail({ p }) {
+  const { t, d, days, open, goTo } = useTrip()
+  const [base, setBase] = useState(d === 0 && p.point[0] > 30 ? 30 : homes[d])
+  const origin = places[base]
+  const matches = days.flatMap((day, i) => day.filter((s) => s.place === p.id).map((s) => [i, s]))
+  return (
+    <>
+      <div className="row">
+        <h2>{p.name}</h2>
+        <Favorite p={p} />
+      </div>
+      <div className="facts">
+        {p.rating && (
+          <span>
+            <Star />
+            {p.rating.toFixed(1)}
+          </span>
+        )}
+        {p.area} · {t(kindNames[p.kind])}
+      </div>
+      <p>{t(p.info)}</p>
+      {cafeNotes[p.id] && (
+        <details>
+          <summary>{t('Earlier café slots for two|早前查到嘅兩位時段')}</summary>
+          <div className="notice">
+            {t(
+              'Dec 15–16 notes. Confirm slots and cancellation terms with the café.|12 月 15–16 號紀錄。請再確認時段同取消條款。',
+            )}
+            {cafeNotes[p.id].map((line, i) => (
+              <p key={i}>
+                {i < 2 && t('Dec |12/ ')}
+                {t(line)}
+              </p>
+            ))}
+          </div>
+        </details>
+      )}
+      {p.kind === 'food' && (
+        <p className="notice">
+          {t('Hung avoids beef. Ask about broth and sauces too.|Hung 唔食牛，湯底同醬汁都要問。')}
+          <br />
+          牛肉は食べられません。
+        </p>
+      )}
+      {p.id === 'tori' && (
+        <p className="fine">
+          {t('Area only · choose a branch in Google Maps.|只標示地區，請喺地圖揀分店。')}
+        </p>
+      )}
+      <div className="leg">
+        <label>
+          {t('From|由')}
+          <select value={base} onChange={(e) => setBase(e.target.value)}>
+            <option value="">{t('Current location|目前位置')}</option>
+            {[
+              ...new Set([
+                ...dayPins(days[d]).map((x) => x.id),
+                30,
+                38,
+                'sho',
+                'sj',
+                'mat',
+                'hak',
+                ...allPlaces.map((p) => p.id),
+              ]),
+            ].map((id) => (
+              <option key={id} value={id}>
+                {places[id].name}
+              </option>
+            ))}
+          </select>
+        </label>
+        {origin && (
+          <small>
+            {distance(km(p.point, origin.point))} {t('straight line|直線距離')} ·{' '}
+            {p.point.map((x) => x.toFixed(5)).join(', ')}
+          </small>
+        )}
+      </div>
+      <LinkSet p={p} from={origin} mode={origin && km(p.point, origin.point) < 1.4 ? 'walking' : 'transit'} />
+      {matches.map(([i, s]) => (
+        <button className="place-link" key={i + s.id} onClick={() => goTo(i, true)}>
+          <CalendarDays />
+          {dateLabel(i, t)} · {s.time}
+          <ChevronRight />
+        </button>
+      ))}
+      {p.id !== 4 && (
+        <button className="btn wide" onClick={() => open('add', { p })}>
+          <CalendarPlus />
+          {t('Add to itinerary|加入行程')}
+        </button>
+      )}
+    </>
+  )
+}
+function Add({ p }) {
+  const { t, d, days, extras, setExtras, goTo, notify } = useTrip()
+  const [date, setDate] = useState(d),
+    [pick, choose] = useState(p?.id || 5),
+    [time, setTime] = useState('14:00')
+  const target = places[pick]
+  const used = days[date].some((s) => s.time === time)
+  return (
+    <form
+      onSubmit={(e) => {
+        e.preventDefault()
+        if (used || !time) return
+        setExtras({ ...extras, [date]: [...(extras[date] || []), { time, place: target.id }] })
+        goTo(date, true)
+        notify('Added to your day|已加入行程')
+      }}
+    >
+      <label>
+        {t('Place|地點')}
+        <select value={pick} onChange={(e) => choose(e.target.value)}>
+          {allPlaces
+            .filter((x) => x.id !== 4)
+            .map((x) => (
+              <option key={x.id} value={x.id}>
+                {x.name} · {x.area}
+              </option>
+            ))}
+        </select>
+      </label>
+      <label>
+        {t('Day|日期')}
+        <select value={date} onChange={(e) => setDate(+e.target.value)}>
+          {locations.map((l, i) => (
+            <option key={i} value={i}>
+              {dateLabel(i, t)} · {t(l)}
+            </option>
+          ))}
+        </select>
+      </label>
+      <label>
+        {t('Local time|當地時間')}
+        <input type="time" required value={time} onChange={(e) => setTime(e.target.value)} />
+      </label>
+      <p className="fine">
+        {t('Times already planned|已有行程時間')} · {days[date].map((s) => s.time).join(' / ')}
+      </p>
+      <p className="notice">
+        {used
+          ? t('This time is in use. Pick another time.|時間已用，請另選。')
+          : t(
+              'Added as an idea only. Check travel times and reservations yourself.|只加入備選，請另查交通同訂位。',
+            )}
+      </p>
+      <button disabled={used || !time} className="action">
+        <Plus />
+        {t('Add stop|加地點')}
+      </button>
+    </form>
+  )
+}
+function Plans() {
+  const { t, plan, setPlan, d, close } = useTrip()
+  const [draft, edit] = useState(plan)
+  return (
+    <>
+      <p className="fine">
+        {t(
+          'Changes update the itinerary on this device. Prices and availability are from Dec 14–16. Check again before booking.|更改會更新本機行程，價錢同空位係 14–16 號資料，訂之前要再查。',
+        )}
+      </p>
+      {options[d].map((key) => (
+        <div className="options" key={key}>
+          <h3>{t(choices[key][0])}</h3>
+          {[0, 1].map((i) => (
+            <button key={i} aria-pressed={!!draft[key] === !!i} onClick={() => edit({ ...draft, [key]: i })}>
+              <div>
+                <b>{t(choices[key][1 + i * 2])}</b>
+                <p>{t(choices[key][2 + i * 2])}</p>
+              </div>
+              {!!draft[key] === !!i && <CheckCircle2 />}
+            </button>
+          ))}
+        </div>
+      ))}
+      {d < 3 && (
+        <>
+          <h3>{t('More café ideas|其他動物咖啡店')}</h3>
+          <PlaceRows items={['asak', 'oshi', 'cap', 'owl'].map((id) => places[id])} />
+        </>
+      )}
+      <button
+        className="action sticky-save"
+        onClick={() => {
+          setPlan(draft)
+          close()
+        }}
+      >
+        <Check />
+        {t('Apply plan|套用方案')}
+      </button>
+    </>
+  )
+}
+function Share() {
+  const { t, d, day, notes } = useTrip()
+  const [message, set] = useState('')
+  const link = location.origin + location.pathname + '?day=' + (d + 1)
+  const text = [
+    dateLabel(d, t) + ' · ' + t(titles[d]),
+    ...day.map(
+      (s) =>
+        s.time +
+        ' ' +
+        (s.zone === 'TPE' ? t('Taipei|台北') : s.zone) +
+        ' · ' +
+        t(s.title) +
+        ' (' +
+        t(statuses[s.status]) +
+        ')\n' +
+        t(s.summary) +
+        (s.via ? '\n' + t(s.via) : '') +
+        '\n' +
+        pinLink(places[s.place]),
+    ),
+    notes[d],
+  ]
+    .filter(Boolean)
+    .join('\n\n')
+  async function copy(value) {
+    try {
+      await navigator.clipboard.writeText(value)
+      set('Copied|已複製')
+    } catch {
+      set('Select and copy the text below|請手動選取同複製下方文字')
+      const el = document.querySelector('dialog textarea')
+      el.value = value
+      el.select()
+    }
+  }
+  return (
+    <>
+      <h2>{dateLabel(d, t)}</h2>
+      <p>
+        {t(
+          'Send a text itinerary with map links. Anyone you send it to can read the plan without signing in.|分享文字行程同地圖連結，對方唔使登入都睇到。',
+        )}
+      </p>
+      <div className="link-set">
+        {navigator.share && (
+          <button
+            className="action"
+            onClick={async () => {
+              try {
+                await navigator.share({ title: 'Japan Trip', text })
+              } catch (err) {
+                if (err.name !== 'AbortError') copy(text)
+              }
+            }}
+          >
+            <Send />
+            {t('Share itinerary|分享行程')}
+          </button>
+        )}
+        <button className="btn" onClick={() => copy(text)}>
+          <Copy />
+          {t('Copy plan|複製行程')}
+        </button>
+        <button className="btn" onClick={() => copy(link)}>
+          <Link2 />
+          {t('Copy private link|複製私人連結')}
+        </button>
+      </div>
+      <strong role="status">{t(message)}</strong>
+      <textarea readOnly rows="8" value={text} />
+      <p className="fine">
+        {t(
+          'The site link requires access. Choices, favourites, notes and checks stay in this browser. Text shares reflect your current choices.|網站連結需要存取權。方案、喜愛、筆記同剔號只存喺本機瀏覽器，分享文字會用目前方案。',
+        )}
+      </p>
+    </>
+  )
+}
+function Essentials() {
+  const { t, changeTab } = useTrip()
+  return (
+    <>
+      <h2>Ping & Hung</h2>
+      <p>
+        {t(
+          'Dec 19–27, 2026 · Land in Hong Kong on Dec 28 at 04:15.|2026 年 12 月 19–27 日，28 號 04:15 返抵香港。',
+        )}
+      </p>
+      {[
+        [
+          'Before leaving|出發前',
+          'Install Ping’s eSIM and leave roaming off until Japan. Pack Hung’s SIM and APN sheet. Check the AEON HK offer registration. Remember the razor, nail clippers and cotton buds.|平裝好 eSIM，到日本先開漫遊。Hung 帶 SIM 同 APN 紙。查 AEON HK 優惠登記。記得剃鬚用品、指甲鉗、棉花棒。',
+        ],
+        [
+          'Tickets & documents|票券同證件',
+          'Keep the original ZIP on both phones. Folder 02 contains the two immigration QRs and four lift vouchers. Folder 01 holds booking confirmations. No document or confirmation number is stored on this site.|兩部機存低原本 ZIP。02 有兩人入境 QR 同四張雪票，01 有各項預訂確認。網站冇存文件或訂位編號。',
+        ],
+        [
+          'Ordering together|一齊點餐',
+          'Hung avoids beef. Show this to ask about beef and beef stock.|Hung 唔食牛，可以俾店員睇下面句子，確認牛肉同牛湯底。',
+        ],
+        [
+          'Baggage|行李',
+          'Outward · 23 kg checked + 7 kg cabin each. Return · 20 kg checked each, personal item only in the cabin.|去程每人 23 kg 寄艙加 7 kg 手提，回程每人寄艙 20 kg，機艙只包隨身物品。',
+        ],
+        [
+          'When plans change|行程有變',
+          'All three flights are registered for MSIG Easy Lounge. If a delay reaches 60 minutes, check the pass notification and policy. Reconfirm all train times and unbooked prices.|三班機已登記 MSIG Easy Lounge。延誤 60 分鐘查通知同條款。火車時間同未訂價錢要再確認。',
+        ],
+      ].map(([a, b], i) => (
+        <section className="essential" key={a}>
+          <h3>{t(a)}</h3>
+          <p>{t(b)}</p>
+          {i === 2 && (
+            <div className="notice">牛肉は食べられません。牛肉や牛だしが入っていない料理はありますか？</div>
+          )}
+        </section>
+      ))}
+      <button className="action" onClick={() => changeTab(3)}>
+        <Luggage />
+        {t('Packing list|行李清單')}
+      </button>
+    </>
+  )
+}
+function PlaceRows({ items, origin }) {
+  const { t, open } = useTrip()
+  return (
+    <div className="place-list">
+      {items.map((p) => (
+        <div key={p.id} className="place-item">
+          <button onClick={() => open('place', { p })}>
+            <Art n={artFor(p)} />
+            <div>
+              <b>{p.name}</b>
+              <small>
+                {p.area} · {t(kindNames[p.kind])}
+              </small>
+              <div className="facts">
+                {p.rating && (
+                  <span>
+                    <Star />
+                    {p.rating.toFixed(1)}
+                  </span>
+                )}
+                {origin && (
+                  <span>
+                    <Route />
+                    {distance(km(p.point, origin))}
+                  </span>
+                )}
+                {[4, 12, 32].includes(p.id) && (
+                  <span className="warning">{t(p.id === 4 ? 'Excluded|已排除' : 'Check menu|先問餐牌')}</span>
+                )}
+              </div>
+            </div>
+          </button>
+          <Favorite p={p} />
+        </div>
+      ))}
+    </div>
+  )
+}
+function Explore() {
+  const { t, d, hearts, open } = useTrip()
+  const [q, query] = useState(''),
+    [kind, filter] = useState('all'),
+    [base, choose] = useState(d === 0 ? 30 : homes[d]),
+    [position, setPos] = useState(),
+    [notice, setNotice] = useState(''),
+    [savedOnly, setSaved] = useState(false)
+  const origin = base === 'here' ? position : places[base].point
+  const items = allPlaces
+    .filter(
+      (p) =>
+        (!savedOnly || p.cid) &&
+        (kind === 'all' || (kind === 'liked' ? hearts.includes(p.id) : p.kind === kind)) &&
+        (p.name + ' ' + p.area + ' ' + p.info + ' ' + p.query).toLowerCase().includes(q.trim().toLowerCase()),
+    )
+    .sort((a, b) => km(a.point, origin) - km(b.point, origin))
+  function locate() {
+    if (!navigator.geolocation) return setNotice('Location unavailable|未能定位')
+    setNotice('Locating…|定位中…')
+    navigator.geolocation.getCurrentPosition(
+      ({ coords }) => {
+        setPos([coords.latitude, coords.longitude])
+        choose('here')
+        setNotice('')
+      },
+      () => setNotice('Could not locate you. Choose a starting point instead.|未能定位，請揀起點。'),
+      { timeout: 10000 },
+    )
+  }
+  return (
+    <section className="sub">
+      <h1>{t('Explore places|探索地點')}</h1>
+      <div className="filters">
+        <label className="search">
+          <Search />
+          <input
+            placeholder={t('Search places, areas, food…|搜尋地點、地區、美食…')}
+            value={q}
+            onChange={(e) => query(e.target.value)}
+          />
+        </label>
+        <label className="base">
+          {t('Near|起點')}
+          <select value={base} onChange={(e) => choose(e.target.value)}>
+            {position && <option value="here">{t('My location|我的位置')}</option>}
+            {[30, 38, 'sho', 'sj', 'hak', 'mat', 'tko', 'hkg', 'nrt', 'hnd'].map((i) => (
+              <option value={i} key={i}>
+                {places[i].name}
+              </option>
+            ))}
+          </select>
+        </label>
+        <button className="btn" onClick={locate}>
+          <LocateFixed />
+          {t('Near me|附近')}
+        </button>
+      </div>
+      {notice && <p role="status">{t(notice)}</p>}
+      <div className="chips">
+        {Object.entries({ all: 'All|全部', liked: 'Favorites|喜愛', ...kindNames }).map(([k, name]) => (
+          <button key={k} className="btn" aria-pressed={k === kind} onClick={() => filter(k)}>
+            {k === 'liked' && <Heart />}
+            {t(name)}
+          </button>
+        ))}
+      </div>
+      <div className="row">
+        <label className="original">
+          <input type="checkbox" checked={savedOnly} onChange={(e) => setSaved(e.target.checked)} />
+          {t('Original 40 only|只睇原本 40 個')}
+        </label>
+        <button
+          disabled={!items.length}
+          className="btn mobile"
+          onClick={() => open('map', { pins: items, explore: true, local: true })}
+        >
+          <MapIcon />
+          {t('Map|地圖')}
+        </button>
+      </div>
+      <p className="fine">
+        {items.length}{' '}
+        {t(
+          'places · Nearest first by straight-line distance. Ratings and prices are from the trip notes.|個地點 · 按直線距離排序。評分同價錢來自旅程筆記。',
+        )}
+      </p>
+      {items.length ? (
+        <div className="itinerary">
+          <PlaceRows items={items} origin={origin} />
+          <aside className="desktop">
+            <TravelMap
+              t={t}
+              pins={items}
+              explore
+              onPin={(p) => open('place', { p })}
+              expand={() => open('map', { pins: items, explore: true, local: true })}
+            />
+          </aside>
+        </div>
+      ) : (
+        <button
+          className="btn"
+          onClick={() => {
+            query('')
+            filter('all')
+            setSaved(false)
+          }}
+        >
+          {t('No results · Clear filters|冇結果 · 清除篩選')}
+        </button>
+      )}
+    </section>
+  )
+}
+function Bookings() {
+  const { t, days, open } = useTrip()
+  const [status, filter] = useState('booked')
+  return (
+    <section className="sub">
+      <div className="row">
+        <h1>{t('Bookings|預訂')}</h1>
+        <button className="btn" onClick={() => open('travel')}>
+          <Info />
+          {t('Essentials|旅遊資料')}
+        </button>
+      </div>
+      <p>
+        {t(
+          'Keep the original tickets and QR codes in your ZIP on both phones.|兩部手機記得離線儲存原本 ZIP 內嘅票券同 QR。',
+        )}
+      </p>
+      <div className="chips">
+        {['booked', 'open'].map((k) => (
+          <button className="btn" key={k} aria-pressed={status === k} onClick={() => filter(k)}>
+            {t(statuses[k])}
+          </button>
+        ))}
+      </div>
+      <div className="booking-grid">
+        {days.flatMap((list, i) =>
+          list
+            .filter((s) => s.status === status && !(s.place === 'ski' && s.time === '09:30'))
+            .map((s) => (
+              <button key={i + s.id} onClick={() => open('stop', { s, bookDay: i })}>
+                <Art n={s.art} />
+                <div>
+                  <small>
+                    {dateLabel(i, t)} · {s.time}
+                  </small>
+                  <h3>{t(s.title)}</h3>
+                  <p>{t(s.summary)}</p>
+                  {s.place === 'ski' && (
+                    <small>{t('Meet 09:30 · Check in by 09:55|09:30 集合，09:55 前報到')}</small>
+                  )}
+                </div>
+                <ChevronRight />
+              </button>
+            )),
+        )}
+      </div>
+      <p className="fine">
+        {t(
+          'Only the selected plan is listed. Other options are in Plans on days 2, 3, 7 and 9.|只顯示已選方案，其他選擇可喺第 2、3、7、9 日嘅方案搵到。',
+        )}
+      </p>
+    </section>
+  )
+}
+createRoot(document.getElementById('root')).render(<App />)
