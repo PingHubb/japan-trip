@@ -410,7 +410,7 @@ function Schedule() {
                   <strong>{s.time}</strong>
                   <small>{s.zone === 'TPE' ? t('Taipei|台北') : s.zone}</small>
                 </div>
-                <div className="rail">
+                <div className="timeline-track">
                   <button
                     aria-label={
                       t(resume ? 'Undo completion|取消完成' : 'Mark done|標為完成') + ' ' + t(s.title)

@@ -453,20 +453,20 @@ article.rail {
   color: var(--muted);
   font-weight: 560;
 }
-.rail {
+.timeline-track {
   display: flex;
   justify-content: center;
   position: relative;
   padding-top: 10px;
 }
-.stop:not(:last-child) > .rail:after {
+.stop:not(:last-child) > .timeline-track:after {
   content: '';
   position: absolute;
   top: 54px;
   bottom: -24px;
   border-left: 2px dashed #d6dce1;
 }
-.rail button {
+.timeline-track button {
   border-radius: 50%;
   color: var(--symbol);
   background: var(--tint);
@@ -475,7 +475,7 @@ article.rail {
   display: grid;
   place-items: center;
 }
-.rail svg {
+.timeline-track svg {
   width: 21px;
   height: 21px;
   stroke-width: 2;
@@ -1536,7 +1536,7 @@ progress::-webkit-progress-value {
   .clock small {
     font-size: 12px;
   }
-  .rail {
+  .timeline-track {
     position: absolute;
     top: 46px;
     bottom: 0;
@@ -1544,14 +1544,14 @@ progress::-webkit-progress-value {
     width: 44px;
     padding: 0;
   }
-  .rail button {
+  .timeline-track button {
     height: 32px;
     width: 32px;
   }
-  .rail svg {
+  .timeline-track svg {
     width: 18px;
   }
-  .stop:not(:last-child) > .rail:after {
+  .stop:not(:last-child) > .timeline-track:after {
     top: 36px;
     bottom: 0;
   }
@@ -1789,10 +1789,10 @@ progress::-webkit-progress-value {
   filter: saturate(0.65);
   opacity: 0.76;
 }
-.rail button:hover {
+.timeline-track button:hover {
   outline: 2px solid var(--symbol);
 }
-.complete .rail button {
+.complete .timeline-track button {
   color: #177354;
   background: #e1f6ec;
 }
