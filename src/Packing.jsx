@@ -1,4 +1,5 @@
 import React, { useState } from 'react'
+import { Plus, Trash2 } from 'lucide-react'
 import list from './packing.json'
 const en = [
   'Check rentals for jackets, pants, gloves, goggles and helmets. Bring missing gear.',
@@ -53,15 +54,41 @@ const en = [
 ]
 const groups = ['Before you go|出發前', 'Ping|平', 'Hung', 'Shared bag|共用', 'Offline copies|離線備份']
 const group = (id) => ({ p: 1, h: 2, s: 3, o: 4 })[id.split('-')[0]] ?? 0
-export function Packing({ t, zh, checks, setChecks }) {
+export function Packing({ t, zh, checks, setChecks, customPacking = [], setCustomPacking, notify }) {
   const [todo, filter] = useState(false)
-  const items = list.map(([id, label, checked], i) => ({
+  const [newLabel, setNewLabel] = useState('')
+  const [newGroup, setNewGroup] = useState(3)
+  const baseItems = list.map(([id, label, checked], i) => ({
     id,
     label: zh ? label : en[i],
     checked: checks[id] ?? checked,
     group: group(id),
+    custom: false,
   }))
+  const extraItems = customPacking.map((item) => ({
+    ...item,
+    checked: checks[item.id] ?? false,
+    custom: true,
+  }))
+  const items = [...baseItems, ...extraItems]
   const n = items.filter((i) => i.checked).length
+
+  function addItem(e) {
+    e.preventDefault()
+    const clean = newLabel.trim()
+    if (!clean || !setCustomPacking) return
+    const id = 'c-' + Date.now()
+    setCustomPacking([...customPacking, { id, label: clean, group: Number(newGroup) }])
+    setNewLabel('')
+    notify?.('Added to packing list|已加入行李清單')
+  }
+
+  function removeItem(id) {
+    if (!setCustomPacking) return
+    setCustomPacking(customPacking.filter((item) => item.id !== id))
+    notify?.('Item removed|已刪除項目')
+  }
+
   return (
     <section className="sub packing">
       <div className="row">
@@ -79,6 +106,26 @@ export function Packing({ t, zh, checks, setChecks }) {
           {t(todo ? 'Show all|睇全部' : 'Unpacked only|只睇未執')}
         </button>
       </div>
+      {setCustomPacking && (
+        <form className="pack-add" onSubmit={addItem}>
+          <input
+            value={newLabel}
+            onChange={(e) => setNewLabel(e.target.value)}
+            placeholder={t('Add an item (e.g. hand warmers, charger)…|加自訂項目（例如：暖包、轉插頭）…')}
+          />
+          <select value={newGroup} onChange={(e) => setNewGroup(Number(e.target.value))} aria-label={t('Bag group|分類')}>
+            {groups.map((name, i) => (
+              <option key={i} value={i}>
+                {t(name)}
+              </option>
+            ))}
+          </select>
+          <button className="btn pack-add-btn" disabled={!newLabel.trim()}>
+            <Plus size={17} />
+            {t('Add|加入')}
+          </button>
+        </form>
+      )}
       <div className="packing-grid">
         {groups.map((name, i) => {
           const g = items.filter((item) => item.group === i),
@@ -91,15 +138,27 @@ export function Packing({ t, zh, checks, setChecks }) {
                   {g.length - remaining.length} / {g.length}
                 </small>
               </h3>
-              {(todo ? remaining : g).map(({ id, label, checked }) => (
-                <label className={checked ? 'checked' : ''} key={id}>
-                  <input
-                    type="checkbox"
-                    checked={checked}
-                    onChange={() => setChecks({ ...checks, [id]: !checked })}
-                  />
-                  {label}
-                </label>
+              {(todo ? remaining : g).map(({ id, label, checked, custom }) => (
+                <div className="pack-row" key={id}>
+                  <label className={checked ? 'checked' : ''}>
+                    <input
+                      type="checkbox"
+                      checked={checked}
+                      onChange={() => setChecks({ ...checks, [id]: !checked })}
+                    />
+                    {label}
+                  </label>
+                  {custom && (
+                    <button
+                      type="button"
+                      className="pack-del"
+                      aria-label={t('Delete|刪除') + ' ' + label}
+                      onClick={() => removeItem(id)}
+                    >
+                      <Trash2 size={15} />
+                    </button>
+                  )}
+                </div>
               ))}
               {!remaining.length && todo && <p>{t('All packed!|執齊晒！')}</p>}
             </section>

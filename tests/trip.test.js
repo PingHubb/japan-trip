@@ -1,6 +1,7 @@
 import { test } from 'node:test'
 import assert from 'node:assert/strict'
 import { buildDays, choices } from '../src/days.js'
+import { encodeTripSync, decodeTripSync } from '../src/sync.js'
 import {
   places,
   allPlaces,
@@ -151,4 +152,17 @@ test('parseGoogleMapsInput parses URLs and coordinates, and syncCustomPlaces reg
   syncCustomPlaces([])
   assert.equal(allPlaces.length, beforeLen)
   assert.equal(places['custom-test-1'], undefined)
+})
+
+test('trip sync link encodes and decodes Chinese custom places, plan choices, and swaps cleanly', () => {
+  const sample = {
+    plan: { tokyo: 0, cafe: 'owl', dinner: 1 },
+    swaps: { 4: { '18:00-6-food': 'commons' } },
+    extras: { 1: [{ time: '16:00', place: 'custom-1' }] },
+    customPlaces: [{ id: 'custom-1', name: '一蘭拉麵 新宿店', area: '新宿', kind: 'food', point: [35.69, 139.7] }],
+  }
+  const token = encodeTripSync(sample)
+  assert.ok(/^[A-Za-z0-9_-]+$/.test(token))
+  assert.deepEqual(decodeTripSync(token), sample)
+  assert.equal(decodeTripSync('invalid!!!'), null)
 })

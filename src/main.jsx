@@ -44,6 +44,10 @@ import {
   Compass,
   Crosshair,
   Footprints,
+  Coins,
+  UtensilsCrossed,
+  Building2,
+  RefreshCw,
 } from 'lucide-react'
 import { TravelMap, dayPins } from './Map'
 import {
@@ -77,6 +81,8 @@ import {
 } from './days'
 import { Packing } from './Packing'
 import { AnchorSelect, NearbyPreview, NearbyExplorer } from './Nearby'
+import { NoBeefCard, YenConverter, HotelTaxiCard } from './TripTools'
+import { encodeTripSync, decodeTripSync } from './sync'
 import './style.css'
 
 const Trip = createContext()
@@ -103,6 +109,13 @@ const sections = [
 const today = () => {
   const localDate = new Date(Date.now() + 9 * 3600_000).toISOString().slice(0, 10)
   return localDate.startsWith('2026-12-') ? Number(localDate.slice(-2)) - 19 : -1
+}
+const jstNowHHMM = () => new Date(Date.now() + 9 * 3600_000).toISOString().slice(11, 16)
+function stopMode(s) {
+  if (s.icon === 'flight') return 'flight'
+  if (s.via?.startsWith('Taxi') || s.via?.includes('shuttle')) return 'driving'
+  if (s.via?.startsWith('Walk ·')) return 'walking'
+  return 'transit'
 }
 const dateLabel = (d, t) =>
   t(weekdays[d] + ', Dec ' + (19 + d) + '|12月' + (19 + d) + '日 週' + '六日一二三四五六日'[d])
@@ -174,7 +187,11 @@ function App() {
     [hearts, setHearts] = useSaved('hearts', picks),
     [done, setDone] = useSaved('done', {}),
     [notes, setNotes] = useSaved('notes', {}),
-    [checks, setChecks] = useSaved('packed', {})
+    [checks, setChecks] = useSaved('packed', {}),
+    [customPacking, setCustomPacking] = useSaved('customPacking', [])
+  const [incomingSync, setIncomingSync] = useState(() =>
+    location.hash.startsWith('#sync=') ? decodeTripSync(location.hash.slice(6)) : null,
+  )
   const query = Number(new URLSearchParams(location.search).get('day')) - 1
   const [d, setDay] = useState(() => [query, today(), 0].find((v) => v >= 0 && v <= 8 && Number.isInteger(v)))
   const [tab, setTab] = useState(0),
@@ -276,6 +293,21 @@ function App() {
     )
     notify('Custom place deleted|已刪除自訂地點')
   }
+  const applySync = () => {
+    if (!incomingSync) return
+    setPlan(incomingSync.plan || {})
+    setSwaps(incomingSync.swaps || {})
+    setExtras(incomingSync.extras || {})
+    syncCustomPlaces(incomingSync.customPlaces || [])
+    setCustomPlaces(incomingSync.customPlaces || [])
+    setIncomingSync(null)
+    if (location.protocol !== 'file:') history.replaceState(null, '', location.pathname + location.search)
+    notify('Synced shared trip updates!|已套用旅伴分享嘅最新行程！')
+  }
+  const dismissSync = () => {
+    setIncomingSync(null)
+    if (location.protocol !== 'file:') history.replaceState(null, '', location.pathname + location.search)
+  }
   const context = {
     zh,
     t,
@@ -309,6 +341,8 @@ function App() {
     setNotes,
     checks,
     setChecks,
+    customPacking,
+    setCustomPacking,
   }
   return (
     <Trip.Provider value={context}>
@@ -362,6 +396,27 @@ function App() {
             )}
           </p>
         )}
+        {incomingSync && (
+          <div className="sync-banner" role="region" aria-label={t('Shared trip sync|同步行程')}>
+            <div>
+              <strong>{t('Shared trip updates ready|收到旅伴分享嘅最新行程')}</strong>
+              <small>
+                {t(
+                  'Apply their café/stop choices and custom places to this phone?|要將佢嘅方案、替換地點同自訂名單套用到呢部手機嗎？',
+                )}
+              </small>
+            </div>
+            <div className="sync-actions">
+              <button className="action" onClick={applySync}>
+                <RefreshCw size={15} />
+                {t('Apply|套用同步')}
+              </button>
+              <button className="btn" onClick={dismissSync}>
+                {t('Dismiss|略過')}
+              </button>
+            </div>
+          </div>
+        )}
         <p className="save-warning">
           {t(
             'Browser storage is unavailable. Changes last until you reload.|瀏覽器未能儲存，重新載入後會失去更改。',
@@ -394,7 +449,10 @@ function App() {
               <div className="scroller">
                 {locations.map((loc, i) => (
                   <button key={i} onClick={() => goTo(i)} aria-pressed={i === d}>
-                    <span>{dateLabel(i, t)}</span>
+                    <span>
+                      {dateLabel(i, t)}
+                      {i === today() && <em className="today-dot">{t('Today|今日')}</em>}
+                    </span>
                     <strong>{t(loc)}</strong>
                   </button>
                 ))}
@@ -420,6 +478,34 @@ function Schedule() {
   const { t, d, day, flight, route, open, goTo, notes, done, setDone, notify, swapStop, customPlaces } = useTrip()
   const [mapView, setMapView] = useState(false)
   const [ground, setGround] = useState(false)
+  const swipe = useRef(null)
+  const isToday = d === today()
+  const nowTime = isToday ? jstNowHHMM() : null
+  const doneCount = day.filter((s) => done[d + '-' + s.id]).length
+  const nextStop =
+    (isToday && day.find((s) => !done[d + '-' + s.id] && s.time >= nowTime)) ||
+    day.find((s) => !done[d + '-' + s.id]) ||
+    null
+  function onTouchStart(e) {
+    if (e.touches.length !== 1) return
+    const target = e.target
+    if (target.closest?.('.map-shell, .scroller, .quick-bar, .chips, input, select, textarea')) return
+    swipe.current = { x: e.touches[0].clientX, y: e.touches[0].clientY }
+  }
+  function onTouchEnd(e) {
+    if (!swipe.current || !e.changedTouches.length) return
+    const dx = e.changedTouches[0].clientX - swipe.current.x
+    const dy = e.changedTouches[0].clientY - swipe.current.y
+    swipe.current = null
+    if (Math.abs(dx) > 70 && Math.abs(dx) > Math.abs(dy) * 1.7) {
+      if (dx < 0 && d < 8) goTo(d + 1)
+      if (dx > 0 && d > 0) goTo(d - 1)
+    }
+  }
+  function jumpToStop(id) {
+    const el = document.getElementById('stop-' + id)
+    el?.scrollIntoView({ behavior: 'smooth', block: 'center' })
+  }
   const local = flight && ground
   const shown = local
     ? dayPins(day.filter((s) => s.icon !== 'flight' && (d !== 0 || s.zone === 'JST')))
@@ -507,6 +593,32 @@ function Schedule() {
             {notes[d]}
           </button>
         )}
+        <div className="quick-bar" role="toolbar" aria-label={t('Quick travel tools|快捷旅遊工具')}>
+          <button type="button" className="quick-pill beef" onClick={() => open('nobeef')}>
+            <UtensilsCrossed size={15} />
+            {t('No-beef card|唔食牛卡')}
+          </button>
+          <button type="button" className="quick-pill" onClick={() => open('hotel')}>
+            <Building2 size={15} />
+            {t('Hotel card|酒店地址卡')}
+          </button>
+          <button type="button" className="quick-pill" onClick={() => open('yen')}>
+            <Coins size={15} />
+            {t('¥ ↔ HK$|匯率換算')}
+          </button>
+          {nextStop && !mapView && (
+            <button
+              type="button"
+              className="quick-pill progress-pill"
+              onClick={() => jumpToStop(nextStop.id)}
+            >
+              <Clock3 size={14} />
+              {doneCount > 0
+                ? t(`${doneCount}/${day.length} · Next ${nextStop.time}|已完成 ${doneCount}/${day.length} · 下一站 ${nextStop.time}`)
+                : t(`Next ${nextStop.time}|下一站 ${nextStop.time}`)}
+            </button>
+          )}
+        </div>
         {mapView && (
           <div className="mobile mobile-route">
             {map}
@@ -520,14 +632,29 @@ function Schedule() {
             <RouteList />
           </div>
         )}
-        <div className={mapView ? 'timeline hide-mobile' : 'timeline'}>
+        <div
+          className={mapView ? 'timeline hide-mobile' : 'timeline'}
+          onTouchStart={onTouchStart}
+          onTouchEnd={onTouchEnd}
+        >
           {day.map((s) => {
             const Icon = icons[s.icon],
               p = places[s.place],
               prev = places[s.from]
             const resume = done[d + '-' + s.id]
+            const isUpNext = isToday && nextStop?.id === s.id
+            const mode = stopMode(s)
+            const legDist = prev && s.icon !== 'flight' ? km(prev.point, p.point) : null
+            const rawDur = s.via.includes(' · ') ? t(s.via).split(' · ')[1].replace('allow ', '~') : ''
+            const showEstDur = legDist != null && (!rawDur || /check live|即時路線/i.test(s.via))
+            const durText = showEstDur ? t(estimateTravel(legDist).label) : rawDur
+            const canNav = s.icon !== 'flight' && s.icon !== 'todo'
             return (
-              <article className={'stop ' + s.icon + (resume ? ' complete' : '')} key={s.id}>
+              <article
+                id={'stop-' + s.id}
+                className={'stop ' + s.icon + (resume ? ' complete' : '') + (isUpNext ? ' up-next' : '')}
+                key={s.id}
+              >
                 <div className="clock">
                   <strong>{s.time}</strong>
                   <small>{s.zone === 'TPE' ? t('Taipei|台北') : s.zone}</small>
@@ -545,46 +672,60 @@ function Schedule() {
                     {resume ? <Check /> : <Icon />}
                   </button>
                 </div>
-                <button className="stop-card" onClick={() => open('stop', { s })}>
-                  <Art kind={s.icon} />
-                  <div className="description">
-                    <h3>{t(s.title)}</h3>
-                    <p>{t(s.summary)}</p>
-                    <div className="facts">
-                      {s.icon === 'flight' && (
-                        <>
-                          <span>
-                            <Clock3 />
-                            {t(s.via).split(' · ')[1]}
-                          </span>
-                          <i />
-                        </>
-                      )}
-                      {prev && s.icon !== 'flight' && (
-                        <>
-                          <span>
-                            <Route />
-                            {distance(km(prev.point, p.point))}
-                          </span>
-                          {s.via.includes(' · ') && (
-                            <span className="duration">
-                              · {t(s.via).split(' · ')[1].replace('allow ', '~')}
+                <div className="stop-card-wrap">
+                  <button className="stop-card" onClick={() => open('stop', { s })}>
+                    <Art kind={s.icon} />
+                    <div className="description">
+                      <h3>
+                        {t(s.title)}
+                        {isUpNext && <em className="next-badge">{t('Up next|下一站')}</em>}
+                      </h3>
+                      <p>{t(s.summary)}</p>
+                      <div className="facts">
+                        {s.icon === 'flight' && (
+                          <>
+                            <span>
+                              <Clock3 />
+                              {t(s.via).split(' · ')[1]}
                             </span>
-                          )}
-                          <i />
-                        </>
-                      )}
-                      <Tag s={s} />
-                      {s.choice && (
-                        <span className="switch-hint">
-                          <ArrowLeftRight />
-                          {t('Switchable|可切換')}
-                        </span>
-                      )}
+                            <i />
+                          </>
+                        )}
+                        {prev && s.icon !== 'flight' && (
+                          <>
+                            <span>
+                              <Route />
+                              {distance(legDist)}
+                            </span>
+                            {durText && <span className="duration">· {durText}</span>}
+                            <i />
+                          </>
+                        )}
+                        <Tag s={s} />
+                        {s.choice && (
+                          <span className="switch-hint">
+                            <ArrowLeftRight />
+                            {t('Switchable|可切換')}
+                          </span>
+                        )}
+                      </div>
                     </div>
-                  </div>
-                  <ChevronRight className="more" size={19} />
-                </button>
+                    <ChevronRight className="more" size={19} />
+                  </button>
+                  {canNav && (
+                    <a
+                      className="card-nav"
+                      href={directions(p, prev, mode)}
+                      target="_blank"
+                      rel="noreferrer"
+                      aria-label={t('Directions to |導航去 ') + placeName(p, t)}
+                      title={t('Google Maps directions|一鍵導航')}
+                    >
+                      <Navigation size={16} />
+                      <span>{t('Go|導航')}</span>
+                    </a>
+                  )}
+                </div>
               </article>
             )
           })}
@@ -670,7 +811,22 @@ function RouteList() {
 }
 function Modal({ data, nested }) {
   const ref = useRef()
-  const { t, back, close, open, notes, setNotes, d, day, hearts, flight, route, swapStop, customPlaces } = useTrip()
+  const {
+    t,
+    back,
+    close,
+    open,
+    notify,
+    notes,
+    setNotes,
+    d,
+    day,
+    hearts,
+    flight,
+    route,
+    swapStop,
+    customPlaces,
+  } = useTrip()
   const { type, p, s } = data
   const labels = {
     stop: 'Stop details|行程詳情',
@@ -683,6 +839,9 @@ function Modal({ data, nested }) {
     map: 'Route details|路線詳情',
     nearby: 'Nearby & routes|附近地點同路線',
     travel: 'Trip essentials|旅遊資料',
+    nobeef: 'No-beef dining card|唔食牛日文卡',
+    yen: 'Yen converter|日圓港幣換算',
+    hotel: 'Hotel taxi card|酒店日文地址卡',
   }
   const [note, setNote] = useState(notes[d] || '')
   useEffect(() => {
@@ -728,6 +887,9 @@ function Modal({ data, nested }) {
           {type === 'travel' && <Essentials />}
           {type === 'add' && <Add p={p} />}
           {type === 'newplace' && <NewPlace />}
+          {type === 'nobeef' && <NoBeefCard t={t} notify={notify} />}
+          {type === 'yen' && <YenConverter t={t} />}
+          {type === 'hotel' && <HotelTaxiCard d={d} t={t} notify={notify} />}
           {type === 'note' && (
             <form
               onSubmit={(e) => {
@@ -1028,15 +1190,34 @@ const cafeNotes = {
   ],
 }
 function PlaceDetail({ p }) {
-  const { t, d, days, hearts, open, goTo, deleteCustomPlace, close } = useTrip()
+  const { t, d, days, hearts, open, goTo, deleteCustomPlace, close, notify } = useTrip()
   const [base, setBase] = useState(d === 0 && p.point[0] > 30 ? 30 : homes[d])
   const origin = places[base]
   const matches = days.flatMap((day, i) => day.filter((s) => s.place === p.id).map((s) => [i, s]))
+  async function copyPlace() {
+    try {
+      await navigator.clipboard.writeText(p.query || p.name)
+      notify('Place name copied|已複製地點名稱')
+    } catch {
+      notify('Copy failed|未能複製')
+    }
+  }
   return (
     <>
       <div className="row">
         <h2>{placeName(p, t)}</h2>
-        <Favorite p={p} />
+        <div className="place-head-actions">
+          <button
+            type="button"
+            className="icon-btn"
+            onClick={copyPlace}
+            aria-label={t('Copy place name|複製地點名稱')}
+            title={t('Copy place name|複製地點名稱')}
+          >
+            <Copy size={17} />
+          </button>
+          <Favorite p={p} />
+        </div>
       </div>
       <div className="facts">
         {p.rating && (
@@ -1374,9 +1555,16 @@ function Plans() {
   )
 }
 function Share() {
-  const { t, d, day, notes } = useTrip()
+  const { t, d, day, notes, plan, swaps, extras, customPlaces } = useTrip()
   const [message, set] = useState('')
-  const link = location.origin + location.pathname + '?day=' + (d + 1) + location.hash
+  const link = location.origin + location.pathname + '?day=' + (d + 1)
+  const syncLink =
+    location.origin +
+    location.pathname +
+    '?day=' +
+    (d + 1) +
+    '#sync=' +
+    encodeTripSync({ plan, swaps, extras, customPlaces })
   const text = [
     dateLabel(d, t) + ' · ' + t(titles[d]),
     ...day.map(
@@ -1436,6 +1624,10 @@ function Share() {
         <button className="btn" onClick={() => copy(text)}>
           <Copy />
           {t('Copy plan|複製行程')}
+        </button>
+        <button hidden={location.protocol === 'file:'} className="btn" onClick={() => copy(syncLink)}>
+          <RefreshCw />
+          {t('Sync link for partner|複製同步連結（傳畀旅伴）')}
         </button>
         <button hidden={location.protocol === 'file:'} className="btn" onClick={() => copy(link)}>
           <Link2 />
@@ -1805,11 +1997,17 @@ function Bookings() {
         )}
       </p>
       <div className="chips">
-        {['booked', 'open'].map((k) => (
-          <button className="btn" key={k} aria-pressed={status === k} onClick={() => filter(k)}>
-            {t(statuses[k])}
-          </button>
-        ))}
+        {['booked', 'open'].map((k) => {
+          const count = days.reduce(
+            (sum, list) => sum + list.filter((s) => s.status === k && !(s.place === 'ski' && s.time === '09:30')).length,
+            0,
+          )
+          return (
+            <button className="btn" key={k} aria-pressed={status === k} onClick={() => filter(k)}>
+              {t(statuses[k])} ({count})
+            </button>
+          )
+        })}
       </div>
       <div className="booking-grid">
         {days.flatMap((list, i) =>

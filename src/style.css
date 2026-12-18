@@ -481,7 +481,7 @@ article.rail {
   height: 21px;
   stroke-width: 2;
 }
-.stop-card,
+.stop-card-wrap,
 .booking-grid button,
 .place-item,
 .packing-grid section,
@@ -491,14 +491,59 @@ article.rail {
   border-radius: 18px;
   background: white;
 }
+.stop-card-wrap {
+  display: flex;
+  align-items: stretch;
+  overflow: hidden;
+  width: 100%;
+  min-width: 0;
+}
 .stop-card {
   padding: 14px 16px;
   display: flex;
   align-items: center;
   gap: 15px;
   text-align: left;
-  width: 100%;
+  flex: 1;
+  min-width: 0;
   min-height: 92px;
+  background: transparent;
+}
+.card-nav {
+  flex: none;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 3px;
+  width: 54px;
+  border-left: 1px solid var(--line);
+  background: #f6faff;
+  color: #1d5fb8;
+  font-size: 11px;
+  font-weight: 720;
+}
+.card-nav:hover {
+  background: #e6f1fe;
+  color: #144991;
+}
+.stop.up-next .stop-card-wrap {
+  border-color: var(--accent);
+  box-shadow: 0 4px 16px rgba(223, 72, 54, 0.14);
+}
+.next-badge {
+  display: inline-flex;
+  align-items: center;
+  vertical-align: middle;
+  margin-left: 7px;
+  padding: 2px 7px;
+  border-radius: 999px;
+  background: var(--accent);
+  color: white;
+  font-style: normal;
+  font-size: 11px;
+  font-weight: 720;
+  letter-spacing: 0;
 }
 .art {
   flex: none;
@@ -1248,6 +1293,7 @@ dialog::backdrop {
 }
 .modal-body label select,
 .modal-body input,
+.pack-add input,
 textarea,
 select,
 .search {
@@ -2861,5 +2907,356 @@ dialog.nearby {
 @media (prefers-reduced-motion: reduce) {
   .anchor-pin i {
     animation: none;
+  }
+}
+
+/* Quick travel tools bar */
+.quick-bar {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  overflow-x: auto;
+  scrollbar-width: none;
+  padding: 2px 0 14px;
+  margin-bottom: 4px;
+}
+.quick-bar::-webkit-scrollbar {
+  display: none;
+}
+.quick-pill {
+  flex: none;
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  min-height: 38px;
+  padding: 7px 12px;
+  border-radius: 999px;
+  background: white;
+  border: 1px solid var(--line);
+  box-shadow: var(--shadow);
+  font-size: 13px;
+  font-weight: 660;
+  color: var(--ink);
+  white-space: nowrap;
+}
+.quick-pill:hover {
+  border-color: var(--accent);
+  color: var(--accent);
+}
+.quick-pill.beef {
+  background: #fff4ec;
+  border-color: #f3ccb0;
+  color: #9f4610;
+}
+.quick-pill.progress-pill {
+  background: #eef6fc;
+  border-color: #cfe3f4;
+  color: #1f5380;
+}
+
+.today-dot {
+  display: inline-block;
+  margin-left: 5px;
+  padding: 1px 5px;
+  border-radius: 999px;
+  background: #fce6e0;
+  color: #c93d2b;
+  font-style: normal;
+  font-size: 10px;
+  font-weight: 760;
+}
+.scroller button[aria-pressed='true'] .today-dot {
+  background: rgba(255, 255, 255, 0.25);
+  color: white;
+}
+
+/* Japanese dietary & taxi cards */
+.tool-card .tool-intro {
+  margin-top: 0;
+}
+.jp-card {
+  border-radius: 18px;
+  padding: 22px 20px;
+  border: 2px solid var(--ink);
+  background: #fffefa;
+  box-shadow: 0 6px 20px rgba(20, 49, 77, 0.1);
+  margin: 12px 0 16px;
+}
+.nobeef-card {
+  border-color: #d9483b;
+  background: #fff9f7;
+}
+.jp-badge {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  padding: 5px 11px;
+  border-radius: 999px;
+  background: #d9483b;
+  color: white;
+  font-size: 13px;
+  font-weight: 780;
+  margin-bottom: 14px;
+}
+.jp-main {
+  font-size: 24px;
+  line-height: 1.45;
+  color: var(--ink);
+  margin: 0 0 10px !important;
+}
+.jp-main strong {
+  color: #c53022;
+}
+.jp-sub {
+  font-size: 17px;
+  font-weight: 650;
+  line-height: 1.5;
+  color: #274159;
+  margin: 0 0 14px !important;
+}
+.jp-ok {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+.jp-ok span {
+  padding: 5px 10px;
+  border-radius: 8px;
+  background: #e1f6ec;
+  color: #14694c;
+  font-size: 14px;
+  font-weight: 700;
+}
+.phrase-list {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  margin: 14px 0;
+}
+.phrase-list > div {
+  padding: 12px 14px;
+  border-radius: 12px;
+  background: #f7f9fb;
+  border: 1px solid var(--line);
+}
+.phrase-list strong {
+  display: block;
+  font-size: 16px;
+  color: var(--ink);
+  margin-bottom: 3px;
+}
+.taxi-card {
+  background: #f7fbff;
+}
+.jp-taxi-lead {
+  color: #36628a !important;
+  font-weight: 700;
+  margin-bottom: 8px;
+}
+.jp-hotel-name {
+  font-size: 23px;
+  font-weight: 800;
+  line-height: 1.35;
+  color: var(--ink);
+  margin: 0 0 10px !important;
+}
+.jp-hotel-addr {
+  font-size: 18px;
+  font-weight: 680;
+  line-height: 1.5;
+  color: #264866;
+  margin: 0 0 10px !important;
+  user-select: all;
+}
+.jp-hotel-en {
+  font-size: 13px !important;
+}
+.hotel-tabs {
+  padding-top: 0;
+}
+
+/* Yen converter */
+.fx-display {
+  border-radius: 16px;
+  padding: 16px 18px;
+  background: #162f46;
+  color: white;
+  margin-bottom: 16px;
+}
+.fx-row,
+.fx-result {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 12px;
+}
+.fx-row {
+  color: #bfd7ea;
+  font-size: 14px;
+  margin-bottom: 6px;
+}
+.fx-row strong {
+  font-size: 18px;
+  color: white;
+}
+.fx-result span {
+  font-size: 14px;
+  color: #dbeafe;
+}
+.fx-result strong {
+  font-size: 32px;
+  font-weight: 800;
+  letter-spacing: -0.8px;
+  color: #ffd79a;
+}
+.fx-save {
+  margin-top: 8px;
+  color: #9ce6c7 !important;
+  font-size: 13px !important;
+}
+.fx-presets {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin-bottom: 14px;
+}
+.fx-presets .btn {
+  min-height: 38px;
+  padding: 6px 11px;
+  font-size: 13px;
+  border-radius: 10px;
+}
+.fx-toggle {
+  margin-bottom: 14px !important;
+  display: flex !important;
+}
+.fx-rate span {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+}
+
+/* Partner sync banner */
+.sync-banner {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 14px 16px;
+  border-radius: 16px;
+  background: #eef6fc;
+  border: 1.5px solid #96c2e6;
+  margin: 16px 0 4px;
+}
+.sync-banner strong {
+  display: block;
+  font-size: 15px;
+  color: var(--ink);
+}
+.sync-banner small {
+  color: #355876;
+  font-size: 13px;
+}
+.sync-actions {
+  display: flex;
+  gap: 8px;
+}
+.sync-actions .action,
+.sync-actions .btn {
+  width: auto;
+  min-height: 40px;
+  padding: 8px 14px;
+  font-size: 14px;
+}
+
+/* Place detail header actions */
+.place-head-actions {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  flex: none;
+}
+
+/* Custom packing add bar */
+.pack-add {
+  display: flex;
+  gap: 8px;
+  margin: 10px 0 18px;
+  flex-wrap: wrap;
+  align-items: center;
+}
+.pack-add input {
+  flex: 1 1 220px;
+  margin: 0;
+  min-height: 44px;
+  height: 44px;
+}
+.pack-add select {
+  flex: 0 0 130px;
+  width: 130px;
+  margin: 0;
+  min-height: 44px;
+  height: 44px;
+  padding-top: 8px;
+  padding-bottom: 8px;
+}
+.pack-add-btn {
+  min-height: 44px;
+  padding: 8px 16px;
+}
+.pack-row {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+.pack-row label {
+  flex: 1;
+}
+.pack-del {
+  flex: none;
+  width: 34px;
+  height: 34px;
+  border-radius: 8px;
+  display: grid;
+  place-items: center;
+  color: var(--muted);
+}
+.pack-del:hover {
+  background: #ffecea;
+  color: #c53022;
+}
+
+@media (max-width: 640px) {
+  .stop-card-wrap {
+    border-radius: 14px;
+  }
+  .card-nav {
+    width: 48px;
+    font-size: 10px;
+  }
+  .quick-bar {
+    margin: 0 -4vw 6px;
+    padding: 2px 4vw 10px;
+  }
+  .jp-main {
+    font-size: 21px;
+  }
+  .jp-hotel-name {
+    font-size: 20px;
+  }
+  .jp-hotel-addr {
+    font-size: 16px;
+  }
+  .pack-add input {
+    flex: 1 0 100%;
+    width: 100%;
+  }
+  .pack-add select {
+    flex: 1 1 0;
+    width: auto;
+  }
+  .pack-add-btn {
+    flex: 0 0 auto;
   }
 }
