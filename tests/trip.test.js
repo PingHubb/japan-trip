@@ -11,6 +11,7 @@ import {
   syncCustomPlaces,
   km,
   pinLink,
+  appleMapsDirections,
   estimateTravel,
   nearbyPlaces,
   defaultRadiusFor,
@@ -160,9 +161,20 @@ test('trip sync link encodes and decodes Chinese custom places, plan choices, an
     swaps: { 4: { '18:00-6-food': 'commons' } },
     extras: { 1: [{ time: '16:00', place: 'custom-1' }] },
     customPlaces: [{ id: 'custom-1', name: '一蘭拉麵 新宿店', area: '新宿', kind: 'food', point: [35.69, 139.7] }],
+    expenses: [{ id: 'ex-1', title: '拉麵', amount: 2400, payer: 'ping', split: 'aa', at: '12/20' }],
   }
   const token = encodeTripSync(sample)
   assert.ok(/^[A-Za-z0-9_-]+$/.test(token))
   assert.deepEqual(decodeTripSync(token), sample)
   assert.equal(decodeTripSync('invalid!!!'), null)
+})
+
+test('appleMapsDirections produces valid Apple Maps deep links for iPhone', () => {
+  const transitUrl = new URL(appleMapsDirections(places[30], 'transit'))
+  assert.equal(transitUrl.host, 'maps.apple.com')
+  assert.equal(transitUrl.searchParams.get('dirflg'), 'r')
+  assert.ok(transitUrl.searchParams.get('daddr').includes(','))
+
+  const walkUrl = new URL(appleMapsDirections(places[30], 'walking'))
+  assert.equal(walkUrl.searchParams.get('dirflg'), 'w')
 })

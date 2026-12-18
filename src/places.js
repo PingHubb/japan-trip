@@ -855,6 +855,15 @@ export function directions(p, from, mode = 'transit') {
   if (from) args.set('origin', from.query || from.point.join(','))
   return 'https://www.google.com/maps/dir/?' + args
 }
+export function appleMapsDirections(p, mode = 'transit') {
+  const dirflg = mode === 'walking' ? 'w' : mode === 'driving' ? 'd' : 'r'
+  const args = new URLSearchParams({
+    daddr: p.point.join(','),
+    q: p.query || p.name,
+    dirflg,
+  })
+  return 'https://maps.apple.com/?' + args
+}
 export function km(a, b) {
   const [lat, lng] = a,
     [y, x] = b,

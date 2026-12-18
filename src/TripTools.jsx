@@ -1,6 +1,7 @@
 import React, { useState } from 'react'
 import { Check, Copy, Navigation, MapPin, Coins, UtensilsCrossed, Building2 } from 'lucide-react'
-import { places, directions, pinLink } from './places'
+import { places, directions, appleMapsDirections, pinLink } from './places'
+import { QuickNearbyBar } from './MoreTools'
 
 export const hotels = [
   {
@@ -230,17 +231,18 @@ export function HotelTaxiCard({ d, t, notify }) {
       <div className="link-set">
         <a href={directions(p, null, 'transit')} target="_blank" rel="noreferrer" className="action">
           <Navigation size={17} />
-          {t('Navigate to hotel|導航返酒店')}
+          {t('Google Maps directions|Google 導航返酒店')}
         </a>
-        <a href={pinLink(p)} target="_blank" rel="noreferrer" className="btn">
+        <a href={appleMapsDirections(p, 'transit')} target="_blank" rel="noreferrer" className="btn">
           <MapPin size={17} />
-          {t('Google Maps|地圖位置')}
+          {t('Apple Maps|Apple 地圖')}
         </a>
         <button type="button" className="btn" onClick={copyAddr}>
           <Copy size={17} />
           {t('Copy address|複製地址')}
         </button>
       </div>
+      <QuickNearbyBar t={t} />
     </div>
   )
 }

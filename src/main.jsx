@@ -48,6 +48,9 @@ import {
   UtensilsCrossed,
   Building2,
   RefreshCw,
+  MessageSquareText,
+  Receipt,
+  CloudSun,
 } from 'lucide-react'
 import { TravelMap, dayPins } from './Map'
 import {
@@ -67,6 +70,7 @@ import {
   estimateTravel,
   pinLink,
   directions,
+  appleMapsDirections,
 } from './places'
 import {
   buildDays,
@@ -82,6 +86,14 @@ import {
 import { Packing } from './Packing'
 import { AnchorSelect, NearbyPreview, NearbyExplorer } from './Nearby'
 import { NoBeefCard, YenConverter, HotelTaxiCard } from './TripTools'
+import {
+  useTripWeather,
+  dayWeatherSummary,
+  weatherMeta,
+  WeatherModal,
+  PhraseBook,
+  ExpenseModal,
+} from './MoreTools'
 import { encodeTripSync, decodeTripSync } from './sync'
 import './style.css'
 
@@ -188,7 +200,14 @@ function App() {
     [done, setDone] = useSaved('done', {}),
     [notes, setNotes] = useSaved('notes', {}),
     [checks, setChecks] = useSaved('packed', {}),
-    [customPacking, setCustomPacking] = useSaved('customPacking', [])
+    [customPacking, setCustomPacking] = useSaved('customPacking', []),
+    [expenses, setExpenses] = useSaved('expenses', [])
+  const { weather, loading: weatherLoading, refresh: refreshWeather } = useTripWeather()
+  const [jstClock, setJstClock] = useState(jstNowHHMM)
+  useEffect(() => {
+    const id = setInterval(() => setJstClock(jstNowHHMM()), 30_000)
+    return () => clearInterval(id)
+  }, [])
   const [incomingSync, setIncomingSync] = useState(() =>
     location.hash.startsWith('#sync=') ? decodeTripSync(location.hash.slice(6)) : null,
   )
@@ -300,6 +319,7 @@ function App() {
     setExtras(incomingSync.extras || {})
     syncCustomPlaces(incomingSync.customPlaces || [])
     setCustomPlaces(incomingSync.customPlaces || [])
+    if (incomingSync.expenses?.length) setExpenses(incomingSync.expenses)
     setIncomingSync(null)
     if (location.protocol !== 'file:') history.replaceState(null, '', location.pathname + location.search)
     notify('Synced shared trip updates!|已套用旅伴分享嘅最新行程！')
@@ -343,6 +363,11 @@ function App() {
     setChecks,
     customPacking,
     setCustomPacking,
+    expenses,
+    setExpenses,
+    weather,
+    weatherLoading,
+    refreshWeather,
   }
   return (
     <Trip.Provider value={context}>
@@ -443,6 +468,12 @@ function App() {
                   <ArrowRight />
                   {t('Matsumoto|松本')}
                 </p>
+                <div className="hero-live">
+                  <Clock3 size={14} />
+                  <span>
+                    {t(`Japan time ${jstClock} (JST)|日本時間 ${jstClock} (快香港 1 小時)`)}
+                  </span>
+                </div>
               </div>
             </section>
             <div className="days" ref={tabs}>
@@ -475,7 +506,25 @@ function App() {
   )
 }
 function Schedule() {
-  const { t, d, day, flight, route, open, goTo, notes, done, setDone, notify, swapStop, customPlaces } = useTrip()
+  const {
+    t,
+    d,
+    day,
+    flight,
+    route,
+    open,
+    goTo,
+    notes,
+    done,
+    setDone,
+    notify,
+    swapStop,
+    customPlaces,
+    weather,
+    expenses,
+  } = useTrip()
+  const dayWeather = dayWeatherSummary(weather, d)
+  const wInfo = dayWeather ? weatherMeta(dayWeather.code) : null
   const [mapView, setMapView] = useState(false)
   const [ground, setGround] = useState(false)
   const swipe = useRef(null)
@@ -594,17 +643,33 @@ function Schedule() {
           </button>
         )}
         <div className="quick-bar" role="toolbar" aria-label={t('Quick travel tools|快捷旅遊工具')}>
+          <button type="button" className="quick-pill weather-pill" onClick={() => open('weather')}>
+            {wInfo ? React.createElement(wInfo.Icon, { size: 15 }) : <CloudSun size={15} />}
+            {dayWeather
+              ? `${dayWeather.min}°/${dayWeather.max}°${dayWeather.snow > 0.2 ? ' ❄' : ''}`
+              : t('Weather|天氣雪況')}
+          </button>
           <button type="button" className="quick-pill beef" onClick={() => open('nobeef')}>
             <UtensilsCrossed size={15} />
             {t('No-beef card|唔食牛卡')}
           </button>
           <button type="button" className="quick-pill" onClick={() => open('hotel')}>
             <Building2 size={15} />
-            {t('Hotel card|酒店地址卡')}
+            {t('Hotel & nearby|酒店/便利店')}
+          </button>
+          <button type="button" className="quick-pill" onClick={() => open('phrases')}>
+            <MessageSquareText size={15} />
+            {t('JP phrases|常用日文')}
           </button>
           <button type="button" className="quick-pill" onClick={() => open('yen')}>
             <Coins size={15} />
-            {t('¥ ↔ HK$|匯率換算')}
+            {t('¥ ↔ HK$|匯率')}
+          </button>
+          <button type="button" className="quick-pill" onClick={() => open('expenses')}>
+            <Receipt size={15} />
+            {expenses.length
+              ? t(`Split (${expenses.length})|記帳 (${expenses.length})`)
+              : t('Split|記帳')}
           </button>
           {nextStop && !mapView && (
             <button
@@ -614,7 +679,7 @@ function Schedule() {
             >
               <Clock3 size={14} />
               {doneCount > 0
-                ? t(`${doneCount}/${day.length} · Next ${nextStop.time}|已完成 ${doneCount}/${day.length} · 下一站 ${nextStop.time}`)
+                ? t(`${doneCount}/${day.length} · Next ${nextStop.time}|完成 ${doneCount}/${day.length} · ${nextStop.time}`)
                 : t(`Next ${nextStop.time}|下一站 ${nextStop.time}`)}
             </button>
           )}
@@ -745,12 +810,20 @@ function Schedule() {
             <NotebookPen />
             {t('Day notes|當日筆記')}
           </button>
-          {d < 8 && (
-            <button className="btn next" onClick={() => goTo(d + 1, true)}>
-              {t('Next day|下一日')}
-              <ChevronRight />
-            </button>
-          )}
+          <div className="day-nav-pair">
+            {d > 0 && (
+              <button className="btn prev-day" onClick={() => goTo(d - 1, true)}>
+                <ChevronLeft />
+                {t('Prev day|上一日')}
+              </button>
+            )}
+            {d < 8 && (
+              <button className="btn next" onClick={() => goTo(d + 1, true)}>
+                {t('Next day|下一日')}
+                <ChevronRight />
+              </button>
+            )}
+          </div>
         </div>
         <p className="fine">
           {t(
@@ -826,6 +899,11 @@ function Modal({ data, nested }) {
     route,
     swapStop,
     customPlaces,
+    expenses,
+    setExpenses,
+    weather,
+    weatherLoading,
+    refreshWeather,
   } = useTrip()
   const { type, p, s } = data
   const labels = {
@@ -841,7 +919,10 @@ function Modal({ data, nested }) {
     travel: 'Trip essentials|旅遊資料',
     nobeef: 'No-beef dining card|唔食牛日文卡',
     yen: 'Yen converter|日圓港幣換算',
-    hotel: 'Hotel taxi card|酒店日文地址卡',
+    hotel: 'Hotel card & nearby|酒店地址同附近急救',
+    weather: 'Weather & snow|日本天氣同降雪預報',
+    phrases: 'Japanese phrase cards|旅遊日文閃卡',
+    expenses: 'Trip expenses & split|記帳同 AA 分帳',
   }
   const [note, setNote] = useState(notes[d] || '')
   useEffect(() => {
@@ -890,6 +971,19 @@ function Modal({ data, nested }) {
           {type === 'nobeef' && <NoBeefCard t={t} notify={notify} />}
           {type === 'yen' && <YenConverter t={t} />}
           {type === 'hotel' && <HotelTaxiCard d={d} t={t} notify={notify} />}
+          {type === 'weather' && (
+            <WeatherModal
+              d={d}
+              t={t}
+              weather={weather}
+              loading={weatherLoading}
+              refresh={refreshWeather}
+            />
+          )}
+          {type === 'phrases' && <PhraseBook t={t} notify={notify} />}
+          {type === 'expenses' && (
+            <ExpenseModal t={t} expenses={expenses} setExpenses={setExpenses} notify={notify} />
+          )}
           {type === 'note' && (
             <form
               onSubmit={(e) => {
@@ -965,10 +1059,16 @@ function LinkSet({ p, from, mode = 'transit', url }) {
   return (
     <div className="link-set">
       {mode !== 'flight' && (
-        <Out to={directions(p, from, mode)}>
-          <Navigation />
-          {t(from ? 'Get directions|查看交通路線' : 'Directions from here|由目前位置出發')}
-        </Out>
+        <>
+          <Out to={directions(p, from, mode)}>
+            <Navigation />
+            {t(from ? 'Google Maps route|Google 交通路線' : 'Google directions|Google 導航')}
+          </Out>
+          <Out to={appleMapsDirections(p, mode)} className="btn">
+            <Compass />
+            {t('Apple Maps|Apple 地圖')}
+          </Out>
+        </>
       )}
       <Out to={pinLink(p)} className="btn">
         <MapPin />
@@ -1555,7 +1655,7 @@ function Plans() {
   )
 }
 function Share() {
-  const { t, d, day, notes, plan, swaps, extras, customPlaces } = useTrip()
+  const { t, d, day, notes, plan, swaps, extras, customPlaces, expenses } = useTrip()
   const [message, set] = useState('')
   const link = location.origin + location.pathname + '?day=' + (d + 1)
   const syncLink =
@@ -1564,7 +1664,7 @@ function Share() {
     '?day=' +
     (d + 1) +
     '#sync=' +
-    encodeTripSync({ plan, swaps, extras, customPlaces })
+    encodeTripSync({ plan, swaps, extras, customPlaces, expenses })
   const text = [
     dateLabel(d, t) + ' · ' + t(titles[d]),
     ...day.map(
