@@ -52,6 +52,7 @@ import {
   Receipt,
   CloudSun,
   Sparkles,
+  PhoneCall,
 } from 'lucide-react'
 import { TravelMap, dayPins } from './Map'
 import {
@@ -619,6 +620,12 @@ function Schedule() {
             {t(titles[d])}
           </h2>
           <div className="day-actions">
+            {today() >= 0 && d !== today() && (
+              <button className="btn today-jump" onClick={() => goTo(today(), true)}>
+                <CalendarDays size={16} />
+                {t('Today|返今日')}
+              </button>
+            )}
             {options[d].length > 0 && (
               <button className="btn" onClick={() => open('plans')}>
                 <ArrowLeftRight />
@@ -1791,6 +1798,24 @@ const essentialItems = [
     'All three flights are registered for MSIG Easy Lounge. If a delay reaches 60 minutes, check the pass notification and policy. Reconfirm all train times and unbooked prices.|三班機已登記 MSIG Easy Lounge。延誤 60 分鐘查通知同條款。火車時間同未訂價錢要再確認。',
   ],
 ]
+const quickSiteLinks = [
+  ['Visit Japan Web', 'Immigration & tax-free QR|入境同退稅 QR', 'https://services.digital.go.jp/zh-cmn-hant/visit-japan-web/'],
+  ['JR eki-net', 'Azusa 83 / 38 / 46 / 50', 'https://www.eki-net.com/en/jreast-train-reservation/Top/Index'],
+  ['EVA Air|長榮航班動態', 'BR852 · BR196', 'https://www.evaair.com/zh-tw/managing-your-trip/flight-status/'],
+  ['HK Express', 'UO623 check-in (Dec 25 23:55)|UO623 網上登機（25 號 23:55）', 'https://www.hkexpress.com/zh-hk/'],
+  ['Keisei Skyliner|京成 Skyliner', 'Narita → Ueno|成田去上野時刻／購票', 'https://www.keisei.co.jp/keisei/tetudou/skyliner/tc/'],
+  ['Tsugaike Snow|栂池雪況纜車', 'Lift & snow report|每日查雪況同纜車開放', 'https://www.tsugaike.gr.jp/winter'],
+  ['Evergreen Ski|Evergreen 滑雪課', 'Dec 23–24 lessons|23–24 號上堂資料', 'https://www.evergreen-skischool.com/tsugaike/'],
+  ['Christmas Market|東京聖誕市集', 'Shiba Park · Dec 21|芝公園門票同活動', 'https://tokyochristmas.net/'],
+  ['CAPPINESS', 'Capybara café booking|水豚咖啡店預約', 'https://cappiness.jp/reservation'],
+  ['Akiba Fukurou|秋葉原貓頭鷹', 'Owl café booking|貓頭鷹咖啡店預約', 'https://akiba2960.com/'],
+]
+const emergencyNumbers = [
+  ['Police|日本報警', '110', 'tel:110'],
+  ['Ambulance / Fire|救護車／火警', '119', 'tel:119'],
+  ['JNTO 24H (ZH/EN)|日本遊客 24H 熱線', '050-3816-2787', 'tel:05038162787'],
+  ['HK ImmD 24H|香港入境處 24H', '+852 1868', 'tel:+8521868'],
+]
 function Essentials() {
   const { t, changeTab } = useTrip()
   return (
@@ -1801,6 +1826,34 @@ function Essentials() {
           'Dec 19–27, 2026 · Land in Hong Kong on Dec 28 at 04:15.|2026 年 12 月 19–27 日，28 號 04:15 返抵香港。',
         )}
       </p>
+      <section className="essential quick-links-sec">
+        <h3>{t('Trip official websites|旅程常用官網（一鍵直達）')}</h3>
+        <div className="quick-site-grid">
+          {quickSiteLinks.map(([name, sub, url]) => (
+            <a key={url} href={url} target="_blank" rel="noreferrer" className="quick-site-card">
+              <div>
+                <b>{t(name)}</b>
+                <small>{t(sub)}</small>
+              </div>
+              <ExternalLink size={15} />
+            </a>
+          ))}
+        </div>
+      </section>
+      <section className="essential">
+        <h3>{t('Emergency numbers|緊急求助電話（一鍵撥打）')}</h3>
+        <div className="sos-call-grid">
+          {emergencyNumbers.map(([label, num, href]) => (
+            <a key={num} href={href} className="sos-call-card">
+              <PhoneCall size={15} />
+              <div>
+                <small>{t(label)}</small>
+                <strong>{num}</strong>
+              </div>
+            </a>
+          ))}
+        </div>
+      </section>
       {essentialItems.map(([a, b], i) => (
         <section className="essential" key={a}>
           <h3>{t(a)}</h3>

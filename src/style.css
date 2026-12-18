@@ -3572,3 +3572,85 @@ dialog.nearby {
     padding: 4px 9px;
   }
 }
+
+/* Official links & emergency dial in Essentials */
+.today-jump {
+  background: #fff2ed;
+  border-color: #f3c1b2;
+  color: #c53a28;
+}
+.quick-links-sec {
+  margin-top: 12px;
+}
+.quick-site-grid {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 8px;
+  margin-top: 10px;
+}
+.quick-site-card {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  padding: 11px 12px;
+  border-radius: 13px;
+  border: 1px solid var(--line);
+  background: #fafbfd;
+  color: var(--ink);
+}
+.quick-site-card:hover {
+  border-color: var(--accent);
+  background: #fff7f5;
+}
+.quick-site-card > div {
+  min-width: 0;
+}
+.quick-site-card b {
+  display: block;
+  font-size: 14px;
+  font-weight: 720;
+  line-height: 1.25;
+}
+.quick-site-card small {
+  display: block;
+  font-size: 12px !important;
+  margin-top: 2px;
+  line-height: 1.3;
+}
+.quick-site-card svg {
+  color: var(--muted);
+  flex: none;
+}
+.sos-call-grid {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 8px;
+  margin-top: 10px;
+}
+.sos-call-card {
+  display: flex;
+  align-items: center;
+  gap: 9px;
+  padding: 10px 12px;
+  border-radius: 12px;
+  border: 1px solid #f0d0c7;
+  background: #fff7f5;
+  color: #9e2a1c;
+}
+.sos-call-card small {
+  font-size: 11px !important;
+  color: #8f4a40 !important;
+}
+.sos-call-card strong {
+  display: block;
+  font-size: 14px;
+  font-weight: 780;
+  font-variant-numeric: tabular-nums;
+}
+@media (max-width: 420px) {
+  .quick-site-grid,
+  .sos-call-grid {
+    grid-template-columns: 1fr;
+  }
+}
