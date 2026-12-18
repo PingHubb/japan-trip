@@ -1,7 +1,7 @@
 import { test } from 'node:test'
 import assert from 'node:assert/strict'
 import { buildDays, choices } from '../src/days.js'
-import { places, allPlaces, km, pinLink } from '../src/places.js'
+import { places, allPlaces, km, pinLink, estimateTravel, nearbyPlaces, defaultRadiusFor } from '../src/places.js'
 import packing from '../src/packing.json' with { type: 'json' }
 
 test('every plan combination preserves fixed connections and chronological order', () => {
@@ -43,4 +43,21 @@ test('packing checks and an optional stop survive rebuilding a day', () => {
   assert.equal(days[2][1].from, 36)
   assert.equal(days[2][2].from, 5)
   assert.equal(days[2][1].custom, true)
+})
+
+test('nearbyPlaces sorts saved places by distance from Akihabara and estimates travel mode', () => {
+  const akiba = places[28]
+  const near = nearbyPlaces(akiba.point, { excludeId: akiba.id, maxKm: 2 })
+  assert.ok(near.length >= 5)
+  assert.equal(near[0].id, 'owl')
+  assert.ok(near.some((p) => p.id === 'ocha'))
+  assert.ok(near.every((p) => p.id !== 28 && p.id !== 4))
+  for (let i = 1; i < near.length; i++) {
+    assert.ok(near[i].dist >= near[i - 1].dist)
+  }
+  assert.equal(estimateTravel(0.8).preferWalk, true)
+  assert.equal(estimateTravel(3.5).preferWalk, false)
+  assert.equal(defaultRadiusFor(akiba.point, akiba.id), 3)
+  const hidden = nearbyPlaces(akiba.point, { excludeId: akiba.id, hideIds: ['owl', 'ocha'] })
+  assert.ok(!hidden.some((p) => p.id === 'owl' || p.id === 'ocha'))
 })

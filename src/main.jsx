@@ -41,11 +41,26 @@ import {
   CalendarPlus,
   Send,
   MapPinned,
+  Compass,
+  Crosshair,
+  Footprints,
 } from 'lucide-react'
 import { TravelMap, dayPins } from './Map'
-import { places, allPlaces, kindNames, picks, artFor, km, distance, pinLink, directions } from './places'
+import {
+  places,
+  allPlaces,
+  kindNames,
+  picks,
+  artFor,
+  km,
+  distance,
+  estimateTravel,
+  pinLink,
+  directions,
+} from './places'
 import { buildDays, weekdays, locations, titles, choices, options, homes, statuses } from './days'
 import { Packing } from './Packing'
+import { AnchorSelect, NearbyPreview, NearbyExplorer } from './Nearby'
 import './style.css'
 
 const Trip = createContext()
@@ -319,6 +334,9 @@ function Schedule() {
   const shown = local
     ? dayPins(day.filter((s) => s.icon !== 'flight' && (d !== 0 || s.zone === 'JST')))
     : route
+  const dayList = dayPins(day)
+  const defaultFocus =
+    dayList.find((x) => x.kind !== 'stay' && x.kind !== 'transit') || dayList[0]
   const sequence = day.flatMap((s) =>
     !s.from || s.icon === 'flight' || (d === 0 && s.zone !== 'JST')
       ? []
@@ -395,6 +413,13 @@ function Schedule() {
         {mapView && (
           <div className="mobile mobile-route">
             {map}
+            {defaultFocus && (
+              <button className="switch" onClick={() => open('nearby', { p: defaultFocus })}>
+                <Compass />
+                {t('Explore nearby & routes|睇附近地點同路線')}
+                <ChevronRight />
+              </button>
+            )}
             <RouteList />
           </div>
         )}
@@ -462,6 +487,12 @@ function Schedule() {
           })}
         </div>
         <div className="end-tools">
+          {defaultFocus && (
+            <button className="btn" onClick={() => open('nearby', { p: defaultFocus })}>
+              <Compass />
+              {t('Nearby|附近備選')}
+            </button>
+          )}
           <button className="btn" onClick={() => open('add')}>
             <Plus />
             {t('Add stop|加地點')}
@@ -486,6 +517,13 @@ function Schedule() {
       <aside className="desktop">
         {map}
         <div className="side-tools">
+          {defaultFocus && (
+            <button onClick={() => open('nearby', { p: defaultFocus })}>
+              <Compass />
+              {t('Nearby & routes|附近備選同路線')}
+              <ChevronRight />
+            </button>
+          )}
           <button onClick={() => open('map', { local, pins: shown, segments: sequence })}>
             <Route />
             {t('Route details|路線詳情')}
@@ -529,7 +567,7 @@ function RouteList() {
 }
 function Modal({ data, nested }) {
   const ref = useRef()
-  const { t, back, close, open, notes, setNotes, d, flight, route } = useTrip()
+  const { t, back, close, open, notes, setNotes, d, day, hearts, flight, route } = useTrip()
   const { type, p, s } = data
   const labels = {
     stop: 'Stop details|行程詳情',
@@ -539,6 +577,7 @@ function Modal({ data, nested }) {
     plans: 'Choose a plan|選擇方案',
     note: 'Day notes|當日筆記',
     map: 'Route details|路線詳情',
+    nearby: 'Nearby & routes|附近地點同路線',
     travel: 'Trip essentials|旅遊資料',
   }
   const [note, setNote] = useState(notes[d] || '')
@@ -627,6 +666,17 @@ function Modal({ data, nested }) {
               {!data.explore && <RouteList />}
             </>
           )}
+          {type === 'nearby' && (
+            <NearbyExplorer
+              initialPlace={data.p}
+              initialTarget={data.target}
+              initialKind={data.kind}
+              day={day}
+              hearts={hearts}
+              t={t}
+              open={open}
+            />
+          )}
         </div>
       </div>
     </dialog>
@@ -656,7 +706,7 @@ function LinkSet({ p, from, mode = 'transit', url }) {
   )
 }
 function StopDetail({ s, bookDay }) {
-  const { t, done, setDone, d: current, extras, setExtras, close, open, notify } = useTrip()
+  const { t, done, setDone, d: current, days, hearts, extras, setExtras, close, open, notify } = useTrip()
   const d = bookDay ?? current
   const k = d + '-' + s.id,
     p = places[s.place],
@@ -704,6 +754,7 @@ function StopDetail({ s, bookDay }) {
         <ChevronRight />
       </button>
       <LinkSet p={p} from={from} mode={mode} url={s.url} />
+      <NearbyPreview p={p} day={days[d]} hearts={hearts} t={t} open={open} />
       <button
         className="btn wide"
         onClick={() => {
@@ -769,7 +820,7 @@ const cafeNotes = {
   ],
 }
 function PlaceDetail({ p }) {
-  const { t, d, days, open, goTo } = useTrip()
+  const { t, d, days, hearts, open, goTo } = useTrip()
   const [base, setBase] = useState(d === 0 && p.point[0] > 30 ? 30 : homes[d])
   const origin = places[base]
   const matches = days.flatMap((day, i) => day.filter((s) => s.place === p.id).map((s) => [i, s]))
@@ -848,6 +899,7 @@ function PlaceDetail({ p }) {
         )}
       </div>
       <LinkSet p={p} from={origin} mode={origin && km(p.point, origin.point) < 1.4 ? 'walking' : 'transit'} />
+      <NearbyPreview p={p} day={days[d]} hearts={hearts} t={t} open={open} />
       {matches.map(([i, s]) => (
         <button className="place-link" key={i + s.id} onClick={() => goTo(i, true)}>
           <CalendarDays />
@@ -1093,53 +1145,78 @@ function Essentials() {
     </>
   )
 }
-function PlaceRows({ items, origin }) {
+function PlaceRows({ items, origin, selectedId, onRouteSelect }) {
   const { t, open } = useTrip()
   return (
     <div className="place-list">
-      {items.map((p) => (
-        <div key={p.id} className="place-item">
-          <button onClick={() => open('place', { p })}>
-            <Art n={artFor(p)} />
-            <div>
-              <b>{p.name}</b>
-              <small>
-                {p.area} · {t(kindNames[p.kind])}
-              </small>
-              <div className="facts">
-                {p.rating && (
-                  <span>
-                    <Star />
-                    {p.rating.toFixed(1)}
-                  </span>
-                )}
-                {origin && (
-                  <span>
-                    <Route />
-                    {distance(km(p.point, origin))}
-                  </span>
-                )}
-                {[4, 12, 32].includes(p.id) && (
-                  <span className="warning">{t(p.id === 4 ? 'Excluded|已排除' : 'Check menu|先問餐牌')}</span>
-                )}
+      {items.map((p) => {
+        const d = origin ? km(p.point, origin) : null
+        const est = d != null && d > 0.01 ? estimateTravel(d) : null
+        const active = selectedId != null && String(selectedId) === String(p.id)
+        return (
+          <div key={p.id} className={'place-item' + (active ? ' selected' : '')}>
+            <button onClick={() => open('place', { p })}>
+              <Art n={artFor(p)} />
+              <div>
+                <b>{p.name}</b>
+                <small>
+                  {p.area} · {t(kindNames[p.kind])}
+                </small>
+                <div className="facts">
+                  {p.rating && (
+                    <span>
+                      <Star />
+                      {p.rating.toFixed(1)}
+                    </span>
+                  )}
+                  {d != null && (
+                    <span>
+                      <Route />
+                      {d <= 0.01 ? t('Center|起點') : distance(d)}
+                    </span>
+                  )}
+                  {est && <span className="est-pill">{t(est.label)}</span>}
+                  {[4, 12, 32].includes(p.id) && (
+                    <span className="warning">{t(p.id === 4 ? 'Excluded|已排除' : 'Check menu|先問餐牌')}</span>
+                  )}
+                </div>
               </div>
+            </button>
+            <div className="place-row-actions">
+              {onRouteSelect && d > 0.01 && (
+                <button
+                  className={'icon-btn row-route' + (active ? ' active' : '')}
+                  aria-label={t('See route on map|喺地圖睇路線') + ' ' + p.name}
+                  title={t('See route on map|喺地圖睇路線')}
+                  onClick={() => onRouteSelect(p)}
+                >
+                  <Compass size={18} />
+                </button>
+              )}
+              <Favorite p={p} />
             </div>
-          </button>
-          <Favorite p={p} />
-        </div>
-      ))}
+          </div>
+        )
+      })}
     </div>
   )
 }
 function Explore() {
-  const { t, d, hearts, open } = useTrip()
+  const { t, d, day, hearts, open } = useTrip()
   const [q, query] = useState(''),
     [kind, filter] = useState('all'),
     [base, choose] = useState(d === 0 ? 30 : homes[d]),
     [position, setPos] = useState(),
     [notice, setNotice] = useState(''),
-    [savedOnly, setSaved] = useState(false)
-  const origin = base === 'here' ? position : places[base].point
+    [savedOnly, setSaved] = useState(false),
+    [selectedId, setSelected] = useState(null),
+    [routeInfo, setRouteInfo] = useState(null)
+  const anchorObj =
+    base === 'here' && position
+      ? { id: 'here', name: t('My location|我的位置'), point: position }
+      : places[base] || places[30]
+  const origin = anchorObj.point
+  const plannedIds = useMemo(() => dayPins(day).map((x) => x.id), [day])
   const items = allPlaces
     .filter(
       (p) =>
@@ -1148,6 +1225,11 @@ function Explore() {
         (p.name + ' ' + p.area + ' ' + p.info + ' ' + p.query).toLowerCase().includes(q.trim().toLowerCase()),
     )
     .sort((a, b) => km(a.point, origin) - km(b.point, origin))
+  const candidates = items.filter((p) => p.id !== anchorObj.id)
+  const selectedTarget =
+    (selectedId != null && candidates.find((p) => String(p.id) === String(selectedId))) || candidates[0] || null
+  const targetDist = selectedTarget ? km(origin, selectedTarget.point) : 0
+  const targetEst = selectedTarget ? estimateTravel(targetDist) : null
   function locate() {
     if (!navigator.geolocation) return setNotice('Location unavailable|未能定位')
     setNotice('Locating…|定位中…')
@@ -1155,11 +1237,19 @@ function Explore() {
       ({ coords }) => {
         setPos([coords.latitude, coords.longitude])
         choose('here')
+        setSelected(null)
         setNotice('')
       },
       () => setNotice('Could not locate you. Choose a starting point instead.|未能定位，請揀起點。'),
       { timeout: 10000 },
     )
+  }
+  function handleRouteSelect(p) {
+    if (window.innerWidth <= 930) {
+      open('nearby', { p: anchorObj.id === 'here' ? null : anchorObj, target: p, kind })
+    } else {
+      setSelected(p.id)
+    }
   }
   return (
     <section className="sub">
@@ -1175,14 +1265,17 @@ function Explore() {
         </label>
         <label className="base">
           {t('Near|起點')}
-          <select value={base} onChange={(e) => choose(e.target.value)}>
-            {position && <option value="here">{t('My location|我的位置')}</option>}
-            {[30, 38, 'sho', 'sj', 'hak', 'mat', 'tko', 'hkg', 'nrt', 'hnd'].map((i) => (
-              <option value={i} key={i}>
-                {places[i].name}
-              </option>
-            ))}
-          </select>
+          <AnchorSelect
+            value={base}
+            onChange={(val) => {
+              choose(val)
+              setSelected(null)
+            }}
+            day={day}
+            hearts={hearts}
+            t={t}
+            position={position}
+          />
         </label>
         <button className="btn" onClick={locate}>
           <LocateFixed />
@@ -1206,29 +1299,103 @@ function Explore() {
         <button
           disabled={!items.length}
           className="btn mobile"
-          onClick={() => open('map', { pins: items, explore: true, local: true })}
+          onClick={() =>
+            open('nearby', {
+              p: anchorObj.id === 'here' ? null : anchorObj,
+              target: selectedTarget,
+              kind,
+            })
+          }
         >
-          <MapIcon />
-          {t('Map|地圖')}
+          <Compass />
+          {t('Nearby map|附近地圖')}
         </button>
       </div>
       <p className="fine">
         {items.length}{' '}
         {t(
-          'places · Nearest first by straight-line distance. Ratings and prices are from the trip notes.|個地點 · 按直線距離排序。評分同價錢來自旅程筆記。',
+          'places · Nearest first from your chosen center. Tap the compass icon or map pin to preview routes.|個地點 · 以起點由近到遠排序。撳指南針或地圖標記即時睇路線。',
         )}
       </p>
       {items.length ? (
         <div className="itinerary">
-          <PlaceRows items={items} origin={origin} />
+          <PlaceRows
+            items={items}
+            origin={origin}
+            selectedId={selectedTarget?.id}
+            onRouteSelect={handleRouteSelect}
+          />
           <aside className="desktop">
             <TravelMap
               t={t}
-              pins={items}
+              pins={candidates}
+              anchor={anchorObj}
+              target={selectedTarget}
+              plannedIds={plannedIds}
+              hearts={hearts}
               explore
-              onPin={(p) => open('place', { p })}
-              expand={() => open('map', { pins: items, explore: true, local: true })}
+              onPin={(p) => setSelected(p.id)}
+              onRoute={setRouteInfo}
+              expand={() =>
+                open('nearby', {
+                  p: anchorObj.id === 'here' ? null : anchorObj,
+                  target: selectedTarget,
+                  kind,
+                })
+              }
             />
+            {selectedTarget && targetEst && (
+              <div className="explore-route-card">
+                <div className="route-card-top">
+                  <div className="route-endpoints">
+                    <small className="route-from">{anchorObj.name} →</small>
+                    <h4>{selectedTarget.name}</h4>
+                  </div>
+                  <div className="route-metric">
+                    <strong>
+                      {routeInfo?.exact
+                        ? distance(routeInfo.meters / 1000)
+                        : distance(targetDist)}
+                    </strong>
+                    <span>
+                      {routeInfo?.exact
+                        ? t(`Walk ~${routeInfo.minutes} min|實路步約 ${routeInfo.minutes} 分鐘`)
+                        : t(targetEst.label)}
+                    </span>
+                  </div>
+                </div>
+                <div className="route-actions compact">
+                  <a
+                    href={directions(selectedTarget, anchorObj, targetEst.preferWalk ? 'walking' : 'transit')}
+                    target="_blank"
+                    rel="noreferrer"
+                    className="action"
+                  >
+                    {targetEst.preferWalk ? <Footprints size={16} /> : <TrainFront size={16} />}
+                    {t(targetEst.preferWalk ? 'Walk|步行導航' : 'Transit|鐵路導航')}
+                  </a>
+                  <button
+                    type="button"
+                    className="btn"
+                    onClick={() => {
+                      choose(String(selectedTarget.id))
+                      setSelected(null)
+                    }}
+                  >
+                    <Crosshair size={16} />
+                    {t('Center|設起點')}
+                  </button>
+                  <button
+                    type="button"
+                    className="btn"
+                    onClick={() => open('place', { p: selectedTarget })}
+                  >
+                    <Info size={16} />
+                    {t('Details|詳情')}
+                  </button>
+                </div>
+              </div>
+            )}
           </aside>
         </div>
       ) : (

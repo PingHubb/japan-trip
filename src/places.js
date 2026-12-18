@@ -569,3 +569,55 @@ export const distance = (d) =>
   d < 1
     ? Math.round(d * 1000) + ' m'
     : (d < 10 ? d.toFixed(1) : Math.round(d).toLocaleString('en-US')) + ' km'
+export const shortDistance = (d) =>
+  d < 1 ? Math.round(d * 1000) + 'm' : (d < 10 ? d.toFixed(1) : Math.round(d)) + 'km'
+export const kindColors = {
+  food: '#c86a17',
+  cafe: '#a84b6c',
+  shop: '#d9483b',
+  visit: '#1f7a64',
+  stay: '#7252a3',
+  transit: '#2c64a0',
+}
+export function estimateTravel(d) {
+  const walkMin = Math.max(1, Math.round(((d * 1.28) / 4.5) * 60))
+  const transitMin = Math.max(5, Math.round(d * 2.3 + 7))
+  const preferWalk = d <= 1.5
+  const local = d <= 30
+  return {
+    walkMin,
+    transitMin,
+    preferWalk,
+    local,
+    mode: preferWalk ? 'walking' : 'transit',
+    label: preferWalk
+      ? `~${walkMin} min walk|步約 ${walkMin} 分鐘`
+      : local
+        ? `~${transitMin} min transit|搭車約 ${transitMin} 分鐘`
+        : `${distance(d)} away|相距 ${distance(d)}`,
+  }
+}
+export function nearbyPlaces(originPoint, { excludeId, maxKm = Infinity, kind = 'all', hearts = [], hideIds = [], includeExcluded = false } = {}) {
+  const hidden = new Set(hideIds)
+  return allPlaces
+    .filter((p) => {
+      if (p.id === excludeId) return false
+      if (!includeExcluded && p.id === 4) return false
+      if (hidden.has(p.id)) return false
+      if (kind === 'liked') return hearts.includes(p.id)
+      if (kind !== 'all' && p.kind !== kind) return false
+      return true
+    })
+    .map((p) => {
+      const dist = km(originPoint, p.point)
+      return { ...p, dist, travel: estimateTravel(dist) }
+    })
+    .filter((p) => p.dist <= maxKm)
+    .sort((a, b) => a.dist - b.dist)
+}
+export function defaultRadiusFor(originPoint, excludeId) {
+  const nearest = nearbyPlaces(originPoint, { excludeId })
+  if (nearest.filter((p) => p.dist <= 3).length >= 3) return 3
+  if (nearest.filter((p) => p.dist <= 8).length >= 2) return 8
+  return 0
+}
