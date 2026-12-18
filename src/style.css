@@ -3662,3 +3662,42 @@ dialog.nearby {
     grid-template-columns: 1fr;
   }
 }
+
+/* Animal café booking badges & 1-tap check-slots button */
+.animal-policy {
+  display: inline-flex;
+  align-items: center;
+  padding: 2px 7px;
+  border-radius: 6px;
+  font-size: 11px;
+  font-weight: 720;
+  background: #fde8f3;
+  color: #a62b67;
+}
+.animal-policy.walkin {
+  background: #e1f6ec;
+  color: #14694c;
+}
+.place-item.has-book {
+  flex-wrap: wrap;
+}
+.row-book {
+  flex: 1 0 100%;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  padding: 8px 12px;
+  min-height: 40px;
+  margin-top: 4px;
+  border-radius: 11px;
+  background: #fde8f3;
+  border: 1px solid #f5bdda;
+  color: #a62b67;
+  font-size: 13px;
+  font-weight: 720;
+  white-space: nowrap;
+}
+.row-book:hover {
+  background: #fbd3e8;
+}

@@ -1112,7 +1112,7 @@ function LinkSet({ p, from, mode = 'transit', url }) {
       {(url || p.url) && (
         <Out to={url || p.url} className="btn">
           <ExternalLink />
-          {t('Official site|官方網站')}
+          {t(p.kind === 'animal' ? 'Check slots / Book|查即時空位／預約' : 'Official site|官方網站')}
         </Out>
       )}
     </div>
@@ -1882,7 +1882,10 @@ function PlaceRows({ items, origin, selectedId, onRouteSelect }) {
         const est = d != null && d > 0.01 ? estimateTravel(d) : null
         const active = selectedId != null && String(selectedId) === String(p.id)
         return (
-          <div key={p.id} className={'place-item' + (active ? ' selected' : '')}>
+          <div
+            key={p.id}
+            className={'place-item' + (active ? ' selected' : '') + (p.kind === 'animal' && p.url ? ' has-book' : '')}
+          >
             <button onClick={() => open('place', { p })}>
               <Art kind={p.kind} />
               <div>
@@ -1907,6 +1910,19 @@ function PlaceRows({ items, origin, selectedId, onRouteSelect }) {
                   {[4, 12, 32].includes(p.id) && (
                     <span className="warning">{t(p.id === 4 ? 'Excluded|已排除' : 'Check menu|先問餐牌')}</span>
                   )}
+                  {p.kind === 'animal' && (
+                    <span className={'animal-policy' + (['mocha_sj', 'mocha_akiba', 'owlpark', 'harry_hara'].includes(p.id) ? ' walkin' : '')}>
+                      {t(
+                        ['mocha_sj', 'mocha_akiba'].includes(p.id)
+                          ? 'Walk-in OK|免預約 Walk-in'
+                          : p.id === 'mameshiba_hara'
+                            ? 'On-site tickets|現場買飛'
+                            : ['owlpark', 'harry_hara', 'owlvillage'].includes(p.id)
+                              ? 'Book / Walk-in|可預約或即場'
+                              : 'Reservation|需網上預約',
+                      )}
+                    </span>
+                  )}
                 </div>
               </div>
             </button>
@@ -1923,6 +1939,24 @@ function PlaceRows({ items, origin, selectedId, onRouteSelect }) {
               )}
               <Favorite p={p} />
             </div>
+            {p.kind === 'animal' && p.url && (
+              <a
+                href={p.url}
+                target="_blank"
+                rel="noreferrer"
+                className="row-book"
+                title={t('Check live availability / book|查即時空位／預約')}
+              >
+                <ExternalLink size={14} />
+                <span>
+                  {t(
+                    ['mocha_sj', 'mocha_akiba', 'mameshiba_hara'].includes(p.id)
+                      ? 'Official site|查看官網資訊'
+                      : 'Check live slots / Book|查即時空位／預約',
+                  )}
+                </span>
+              </a>
+            )}
           </div>
         )
       })}
