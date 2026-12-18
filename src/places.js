@@ -515,8 +515,312 @@ add(
   '縄手通り 松本',
   'A riverside detour for snacks between the castle and the station.|城堡返車站途中可以沿河搵小食。',
 )
+add(
+  'tsugabase',
+  'TSUGA BASE',
+  'Tsugaike',
+  'cafe',
+  36.7491,
+  137.8715,
+  'TSUGA BASE 栂池高原',
+  'Popular café & bar by Tsugaike base with a warm footbath. Great for coffee or light bites after skiing; check burger fillings for non-beef.|栂池纜車山腳人氣足湯咖啡簡餐店，滑完雪可以邊浸腳邊飲咖啡；點漢堡前先問有冇非牛選擇。',
+)
+add(
+  'furusato',
+  'Furusato Soba そば処 ふるさと',
+  'Tsugaike',
+  'food',
+  36.7464,
+  137.8723,
+  'そば処 ふるさと 小谷村千国乙',
+  'Beloved family-run handmade Shinshu soba shop in Tsugaike, also famous for grilled lamb sets (great non-beef option).|栂池人氣手打信州蕎麥麵老店，亦有名物烤羊肉定食，唔食牛好啱食。',
+)
+add(
+  'cloche',
+  'Cloche クロッシュ',
+  'Tsugaike',
+  'food',
+  36.7476,
+  137.8732,
+  'Cloche 栂池高原 小谷村千国乙',
+  'Cozy wooden chalet restaurant & bar in Tsugaike serving teishoku, pizza, gratin and fruit liqueurs. Skip the beef bowl and pick non-beef dishes.|栂池溫馨小木屋餐廳，有定食、披薩、焗烤同果實酒；避開牛丼揀其他非牛菜式即可。',
+)
+add(
+  'commons',
+  'The Commons',
+  'Tsugaike',
+  'food',
+  36.7472,
+  137.8742,
+  'The Commons Tsugaike Otari',
+  'Stylish Tsugaike dining & craft beer bar with shareable small plates, fried chicken and roasted veggies. Reserve ahead in winter.|栂池高評分時尚餐酒館，有炸雞、烤蔬菜小皿同精釀啤酒。雪季好易滿座，建議提早訂位。',
+)
+add(
+  'tengu',
+  'Menya Tenguppara 麺屋 天狗腹',
+  'Tsugaike',
+  'food',
+  36.7481,
+  137.8726,
+  '麺屋 天狗腹 栂池高原',
+  'Warm, hearty ramen and fried chicken right in Tsugaike village. Confirm broth has no beef stock before ordering.|栂池當地拉麵同炸雞小店，滑完雪食碗熱麵好方便；點餐前先問湯底有冇牛。',
+)
+add(
+  'ikoi',
+  'Ikoi いこい',
+  'Tsugaike',
+  'food',
+  36.7483,
+  137.8718,
+  'いこい 栂池高原',
+  'Rustic local eatery near Tsugaike Gondola serving karaage fried chicken, pork tonkatsu and udon sets (non-beef friendly).|栂池纜車附近樸實小店，有炸雞定食、吉列豬排同烏龍麵，唔食牛好方便。',
+)
+add(
+  'bigslice',
+  'Big Slice Pizza',
+  'Tsugaike',
+  'food',
+  36.7474,
+  137.875,
+  'Big Slice Pizza Tsugaike',
+  '18-inch New York-style pizza by the slice or whole pie in Tsugaike. Easy casual dinner with margherita & non-beef toppings.|栂池 18 吋紐約風披薩，可單片或成個買，有瑪格麗特等非牛口味，輕鬆醫肚。',
+)
+add(
+  'torico',
+  'Tori Co. トリコ',
+  'Wadano',
+  'food',
+  36.7144,
+  137.8314,
+  'Tori Co Hakuba',
+  'Popular modern yakitori (charcoal-grilled chicken skewers) izakaya in Hakuba. Ideal for non-beef diners—book ahead!|白馬人氣炭火燒鳥（雞肉串燒）居酒屋，主打雞肉非常啱 Hung！記得提早預約。',
+)
+add(
+  'blizzard',
+  'Blizzard Pizza',
+  'Happo',
+  'food',
+  36.6984,
+  137.8351,
+  'Blizzard Pizza Hakuba Happo',
+  'Lively wood-fired pizza and pasta spot opposite Happo Gondola with plenty of non-beef options. Reserve in peak winter.|白馬八方纜車站對面人氣窯烤披薩同意粉，選擇多且非牛友善，雪季建議訂位。',
+)
+add(
+  'maeda',
+  'Maeda Soba そば処 まえだ',
+  'Happo',
+  'food',
+  36.6991,
+  137.8342,
+  'そば処 まえだ 白馬八方',
+  'Traditional handmade Shinshu soba in Happo Village. Very popular for lunch and can sell out early.|八方村地道手打信州蕎麥麵老店，午餐人氣高，賣完即止建議早啲去。',
+)
+add(
+  'tottsuan',
+  'Ramen Tottsuan らー麺 とっつあん',
+  'Hakuba',
+  'food',
+  36.689,
+  137.854,
+  'らー麺 とっつあん 白馬',
+  'Local favorite near Hakuba Station for rich pork-bone tonkotsu/miso ramen and karaage. Handy before or after the Azusa train.|白馬站附近人氣豚骨／味噌拉麵同炸雞，搭 Azusa 列車前後順路食好方便。',
+)
+add(
+  'miyama',
+  'Miyama Honten 深山本店',
+  'Echoland',
+  'food',
+  36.6935,
+  137.8405,
+  'Miyama Honten Echoland Hakuba',
+  'Well-known Echoland spot for crispy, juicy Japanese pork tonkatsu—a great non-beef dinner choice.|白馬 Echoland 知名日式吉列豬排店，外脆內嫩，唔食牛嘅絕佳晚餐選擇。',
+)
 
 export const allPlaces = Object.values(places)
+const basePlaceIds = new Set(allPlaces.map((p) => String(p.id)))
+
+export function parseGoogleMapsInput(raw = '') {
+  const text = String(raw).trim()
+  if (!text) return { point: null, name: '', shortLink: false }
+  const shortLink = /maps\.app\.goo\.gl|goo\.gl\/maps/i.test(text)
+  let lat = null,
+    lng = null
+  const bang = text.match(/!3d(-?\d+(?:\.\d+)?)!4d(-?\d+(?:\.\d+)?)/)
+  const at = text.match(/@(-?\d+(?:\.\d+)?),(-?\d+(?:\.\d+)?)/)
+  const qp = text.match(/[?&](?:q|query|ll)=(-?\d+(?:\.\d+)?),(-?\d+(?:\.\d+)?)/)
+  const plain = text.match(/^\s*(-?\d+(?:\.\d+)?)\s*[,，\s]\s*(-?\d+(?:\.\d+)?)\s*$/)
+  const m = bang || qp || at || plain
+  if (m) {
+    const a = Number(m[1]),
+      b = Number(m[2])
+    if (Number.isFinite(a) && Number.isFinite(b) && Math.abs(a) <= 90 && Math.abs(b) <= 180) {
+      lat = a
+      lng = b
+    }
+  }
+  let name = ''
+  const placeMatch = text.match(/\/maps\/place\/([^/@?]+)/)
+  if (placeMatch) {
+    try {
+      name = decodeURIComponent(placeMatch[1].replace(/\+/g, ' ')).trim()
+    } catch {
+      name = placeMatch[1].replace(/\+/g, ' ').trim()
+    }
+  }
+  return { point: lat != null && lng != null ? [lat, lng] : null, name, shortLink }
+}
+
+export function syncCustomPlaces(customList = []) {
+  for (const key of Object.keys(places)) {
+    if (!basePlaceIds.has(String(key))) delete places[key]
+  }
+  allPlaces.length = 0
+  for (const key of basePlaceIds) {
+    const k = /^\d+$/.test(key) ? Number(key) : key
+    if (places[k]) allPlaces.push(places[k])
+  }
+  for (const item of customList) {
+    if (!item?.id || !Array.isArray(item.point) || item.point.length !== 2) continue
+    const entry = {
+      id: item.id,
+      name: item.name,
+      area: item.area || 'Tokyo',
+      kind: item.kind || 'visit',
+      point: item.point,
+      query: item.name,
+      info: item.info || 'Custom saved place.|自訂新增地點。',
+      url: item.url || undefined,
+      customPlace: true,
+    }
+    places[entry.id] = entry
+    allPlaces.push(entry)
+  }
+}
+export const zhNames = {
+  1: '東急廣場 澀谷 (Tokyu Plaza)',
+  2: '純手打 麵與未來 (麺と未来)',
+  3: '拉麵 MAIKAGURA',
+  4: '燒肉 祿 -ROKU-',
+  5: 'OS Drug 藥妝 上野店',
+  6: '喜樂 (喜楽)',
+  7: '栂池滑雪場飯堂',
+  8: '拉麵 はやし田 新宿店',
+  9: '池袋 Lumine',
+  10: '宇田津 壽司 (Udatsu)',
+  11: '小林養雞 新橋店',
+  12: 'Ushigoro 燒肉 銀座',
+  13: '烏龍麵 慎 (Udon Shin)',
+  14: 'i2 cafe 咖啡店',
+  15: 'pizza marumo 披薩',
+  16: '入鹿東京拉麵 六本木',
+  17: 'Qu’il fait bon 水果塔 · 晴空街道',
+  18: 'Afternoon Tea 甜點（表參道）',
+  19: 'THE BELCOMO 餐廳',
+  20: '魚の旨い店 池袋店（海鮮）',
+  21: '澀谷 109',
+  22: 'Kastane · 新宿 LUMINE EST',
+  23: '壽司處 二ノ宮 新宿本店',
+  24: 'PREMIER MAI 咖啡店',
+  25: '丸之內大廈',
+  26: 'Qu’il fait bon 水果塔 · 青山',
+  27: 'UBCLINIC 新宿東口',
+  28: '秋葉原',
+  29: '芝公園',
+  30: '上野燦路都星辰酒店',
+  31: '麵屋 中川 (MENYA NAKAGAWA)',
+  32: 'Beef Kitchen 燒肉 澀谷',
+  33: 'Sen 餐廳（池袋）',
+  34: '麵散 烏龍麵（原宿）',
+  35: '400℃ PIZZA Piu 披薩',
+  36: 'あいだや 沾麵 (Aidaya)',
+  37: 'Mr. Crepy 可麗餅（代官山）',
+  38: 'The Phat Packers 旅館',
+  39: '長野站 東口',
+  40: 'NewDays 便利店 KIOSK 6D',
+  tko: '將軍澳',
+  hkg: '香港國際機場 第一航廈',
+  tpe: '桃園國際機場 第二航廈',
+  nrt: '成田國際機場 第一航廈',
+  hnd: '羽田機場 第三航廈',
+  tori: '鳥貴族 串燒（上野）',
+  cap: 'CAPPINESS 水豚咖啡店（高田馬場）',
+  oshi: 'CAPPINESS 水豚咖啡店（押上）',
+  asak: 'cafe capyba 水豚咖啡店（淺草）',
+  owl: '秋葉原貓頭鷹咖啡店 (Akiba Fukurou)',
+  ocha: '御茶之水',
+  market: '東京聖誕市集（芝公園）',
+  gyu: '牛角燒肉（濱松町）',
+  toraji: '燒肉 Toraji（麻布十番）',
+  sj: '新宿站',
+  hak: '白馬站',
+  ski: '栂池纜車山腳站',
+  mat: '松本站',
+  sho: '翔峰溫泉飯店 (Hotel Shoho)',
+  castle: '松本城',
+  nawa: '繩手通',
+  tsugabase: 'TSUGA BASE 足湯咖啡簡餐',
+  furusato: '蕎麥處 故鄉 (そば処 ふるさと)',
+  cloche: 'Cloche 小木屋居酒屋',
+  commons: 'The Commons 餐酒館',
+  tengu: '麵屋 天狗腹 (拉麵)',
+  ikoi: 'いこい 定食屋 (炸雞/豬排)',
+  bigslice: 'Big Slice Pizza 紐約披薩',
+  torico: 'Tori Co. 炭火燒鳥居酒屋',
+  blizzard: 'Blizzard 窯烤披薩',
+  maeda: '前田手打蕎麥麵 (Maeda Soba)',
+  tottsuan: 'とっつあん 拉麵 (白馬)',
+  miyama: '深山本店 炸豬排 (Echoland)',
+}
+export const areaZh = {
+  Shibuya: '澀谷',
+  Shimokitazawa: '下北澤',
+  'Chitose-Funabashi': '千歲船橋',
+  Roppongi: '六本木',
+  Ueno: '上野',
+  Tsugaike: '栂池',
+  Shinjuku: '新宿',
+  Ikebukuro: '池袋',
+  Nakameguro: '中目黑',
+  Shimbashi: '新橋',
+  Ginza: '銀座',
+  Yoyogi: '代代木',
+  'Otsuka pin': '大塚定位',
+  Ebisu: '惠比壽',
+  Oshiage: '押上',
+  Omotesando: '表參道',
+  Aoyama: '青山',
+  Tomigaya: '富谷',
+  'Tokyo Station': '東京車站',
+  Akihabara: '秋葉原',
+  Minato: '港區',
+  Harajuku: '原宿',
+  Daikanyama: '代官山',
+  Nagano: '長野',
+  'Hong Kong': '香港',
+  Taipei: '台北',
+  Tokyo: '東京',
+  Takadanobaba: '高田馬場',
+  Asakusa: '淺草',
+  Ochanomizu: '御茶之水',
+  'Shiba Park': '芝公園',
+  Hamamatsucho: '濱松町',
+  'Azabu-Juban': '麻布十番',
+  Hakuba: '白馬',
+  Happo: '白馬八方',
+  Echoland: '白馬 Echoland',
+  Wadano: '白馬和田野',
+  Matsumoto: '松本',
+}
+export function placeName(p, t) {
+  if (!p) return ''
+  const zh = zhNames[p.id]
+  return zh ? t(`${p.name}|${zh}`) : p.name
+}
+export function placeArea(p, t) {
+  if (!p?.area) return ''
+  const zh = areaZh[p.area]
+  return zh ? t(`${p.area}|${zh}`) : p.area
+}
 export const kindNames = {
   food: 'Food|美食',
   cafe: 'Cafés|咖啡甜點',

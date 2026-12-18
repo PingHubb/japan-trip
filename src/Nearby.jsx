@@ -16,6 +16,8 @@ import { TravelMap, dayPins } from './Map'
 import {
   places,
   allPlaces,
+  placeName,
+  placeArea,
   kindNames,
   kindColors,
   km,
@@ -44,7 +46,7 @@ export function AnchorSelect({ value, onChange, day, hearts, t, position }) {
         <optgroup label={t("Today's stops|今日行程地點")}>
           {todayPins.map((p) => (
             <option key={'d-' + p.id} value={p.id}>
-              {p.name} · {p.area}
+              {placeName(p, t)} · {placeArea(p, t)}
             </option>
           ))}
         </optgroup>
@@ -53,7 +55,7 @@ export function AnchorSelect({ value, onChange, day, hearts, t, position }) {
         <optgroup label={t('Favorites|喜愛地點')}>
           {favPins.map((p) => (
             <option key={'f-' + p.id} value={p.id}>
-              ♥ {p.name} · {p.area}
+              ♥ {placeName(p, t)} · {placeArea(p, t)}
             </option>
           ))}
         </optgroup>
@@ -61,7 +63,7 @@ export function AnchorSelect({ value, onChange, day, hearts, t, position }) {
       <optgroup label={t('All list places|全部名單地點')}>
         {rest.map((p) => (
           <option key={'a-' + p.id} value={p.id}>
-            {p.name} · {p.area}
+            {placeName(p, t)} · {placeArea(p, t)}
           </option>
         ))}
       </optgroup>
@@ -111,12 +113,12 @@ export function NearbyPreview({ p, day, hearts, t, open }) {
             />
             <div className="nearby-mini-info">
               <b>
-                {item.name}
+                {placeName(item, t)}
                 {hearts.includes(item.id) && <Heart className="mini-heart" size={13} fill="currentColor" />}
                 {planned.has(item.id) && <span className="mini-tag">{t('Today|今日')}</span>}
               </b>
               <small>
-                {item.area} · {t(kindNames[item.kind])}
+                {placeArea(item, t)} · {t(kindNames[item.kind])}
               </small>
             </div>
             <div className="nearby-mini-dist">
@@ -313,14 +315,14 @@ export function NearbyExplorer({ initialPlace, initialTarget, initialKind = 'all
               <div className="route-card-top">
                 <div className="route-endpoints">
                   <small className="route-from">
-                    {anchor.name} →
+                    {placeName(anchor, t)} →
                   </small>
                   <h4>
                     <span
                       className="kind-dot"
                       style={{ background: kindColors[target.kind] || '#2c64a0' }}
                     />
-                    {target.name}
+                    {placeName(target, t)}
                   </h4>
                   <div className="facts">
                     {target.rating && (
@@ -330,7 +332,7 @@ export function NearbyExplorer({ initialPlace, initialTarget, initialKind = 'all
                       </span>
                     )}
                     <span>
-                      {target.area} · {t(kindNames[target.kind])}
+                      {placeArea(target, t)} · {t(kindNames[target.kind])}
                     </span>
                     {plannedSet.has(target.id) && (
                       <span className="mini-tag">{t('In today|今日已排')}</span>
@@ -469,13 +471,13 @@ export function NearbyExplorer({ initialPlace, initialTarget, initialKind = 'all
                   </span>
                   <div className="nearby-row-info">
                     <b>
-                      {item.name}
+                      {placeName(item, t)}
                       {plannedSet.has(item.id) && (
                         <span className="mini-tag">{t('Today|今日')}</span>
                       )}
                     </b>
                     <small>
-                      {item.area} · {t(kindNames[item.kind])}
+                      {placeArea(item, t)} · {t(kindNames[item.kind])}
                       {item.rating ? ' · ★ ' + item.rating.toFixed(1) : ''}
                     </small>
                   </div>

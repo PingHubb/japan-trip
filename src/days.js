@@ -1,4 +1,4 @@
-import { places } from './places.js'
+import { places, zhNames, areaZh } from './places.js'
 
 export const weekdays = ['Sat', 'Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun']
 export const locations = [
@@ -68,6 +68,37 @@ export const choices = {
   ],
 }
 export const options = [[], ['tokyo', 'dinner'], ['tokyo', 'bbq'], [], [], [], ['xmas'], [], ['train']]
+export const animalCafes = [
+  {
+    id: 'cap',
+    art: 6,
+    title: 'Meet the capybaras|見水豚',
+    summary: 'CAPPINESS · Takadanobaba · ¥4,000 pp|CAPPINESS · 高田馬場 · 每人 ¥4,000',
+    note: 'Takadanobaba · ¥4,000 pp · Dec 20 had 15:00 / 15:45|高田馬場 · 每人 ¥4,000 · 20 號曾有 15:00／15:45',
+  },
+  {
+    id: 'owl',
+    art: 7,
+    title: 'Akiba Fukurou|秋葉原貓頭鷹',
+    summary: 'Owl café · Akihabara · ¥3,800 each|貓頭鷹咖啡店 · 秋葉原 · 每人 ¥3,800',
+    note: 'Akihabara · ¥3,800 pp · Dec 20 had 11:00 / 13:00|秋葉原 · 每人 ¥3,800 · 20 號曾有 11:00／13:00',
+  },
+  {
+    id: 'oshi',
+    art: 6,
+    title: 'CAPPINESS Oshiage|押上水豚咖啡店',
+    summary: 'Capybara café · Oshiage · ¥4,000 pp|水豚咖啡店 · 押上 · 每人 ¥4,000',
+    note: 'Oshiage · ¥4,000 pp · Dec 20 had 11:00–17:15 slots|押上 · 每人 ¥4,000 · 20 號曾有 11:00–17:15 時段',
+  },
+  {
+    id: 'asak',
+    art: 6,
+    title: 'cafe capyba ASAKUSA|淺草水豚咖啡店',
+    summary: 'Capybara café · Asakusa · ¥2,300 pp|水豚咖啡店 · 淺草 · 每人 ¥2,300',
+    note: 'Asakusa · ¥2,300 pp · Note: Dec 20 was full (check again)|淺草 · 每人 ¥2,300 · 註：20 號曾滿座（請再查）',
+  },
+]
+const cafeById = Object.fromEntries(animalCafes.map((c) => [c.id, c]))
 const stop = (
   time,
   place,
@@ -96,6 +127,7 @@ const stop = (
   url,
   id: time + '-' + place + '-' + icon,
 })
+const withChoice = (choice, s) => ({ ...s, choice })
 const train = 'https://www.eki-net.com/'
 const flightInfo =
   'Online check-in complete. Checked bags go through to Narita. Allow 23 kg checked and 7 kg cabin each.|已網上辦理登機，行李直掛成田。每人寄艙 23 kg，手提 7 kg。'
@@ -160,9 +192,11 @@ const skiing = (second) => [
     'Walk · 10–15 min|步行 · 10–15 分鐘',
   ),
 ]
-export function itinerary({ tokyo, dinner, bbq, xmas, train: late } = {}) {
+export function itinerary({ tokyo, cafe, dinner, bbq, xmas, train: late } = {}) {
   const restaurant = dinner ? 8 : 23
   const yakiniku = bbq ? 'toraji' : 'gyu'
+  const chosenCafe = cafeById[cafe] || cafeById[tokyo ? 'owl' : 'cap']
+  const cafeId = chosenCafe.id
   return [
     [
       stop(
@@ -268,18 +302,23 @@ export function itinerary({ tokyo, dinner, bbq, xmas, train: late } = {}) {
               30,
               'JR Yamanote · 15–20 min|JR 山手線 · 15–20 分鐘',
             ),
-            stop(
-              '13:00',
-              'owl',
-              'cafe',
-              7,
-              'Akiba Fukurou|秋葉原貓頭鷹',
-              'Owl café · ¥3,800 each|貓頭鷹咖啡店 · 每人 ¥3,800',
-              places.owl.info,
-              'open',
-              28,
-              'Walk · 5–10 min|步行 · 5–10 分鐘',
-            ),
+            {
+              ...stop(
+                '13:00',
+                cafeId,
+                'cafe',
+                chosenCafe.art,
+                chosenCafe.title,
+                chosenCafe.summary,
+                places[cafeId].info,
+                'open',
+                28,
+                cafeId === 'owl'
+                  ? 'Walk · 5–10 min|步行 · 5–10 分鐘'
+                  : 'Train + walk · check live route|搭車加步行 · 請查即時路線',
+              ),
+              cafeStop: true,
+            },
             stop(
               '14:30',
               'ocha',
@@ -289,8 +328,10 @@ export function itinerary({ tokyo, dinner, bbq, xmas, train: late } = {}) {
               'Hung’s shopping pick|Hung 想行嘅街',
               places.ocha.info,
               'plan',
-              'owl',
-              'JR Chuo-Sobu · 15–20 min|JR 中央總武線 · 15–20 分鐘',
+              cafeId,
+              cafeId === 'owl'
+                ? 'JR Chuo-Sobu · 15–20 min|JR 中央總武線 · 15–20 分鐘'
+                : 'Train + walk · check live route|搭車加步行 · 請查即時路線',
             ),
           ]
         : [
@@ -318,32 +359,43 @@ export function itinerary({ tokyo, dinner, bbq, xmas, train: late } = {}) {
               9,
               'Walk · 5–10 min|步行 · 5–10 分鐘',
             ),
-            stop(
-              '15:00',
-              'cap',
-              'cafe',
-              6,
-              'Meet the capybaras|見水豚',
-              'CAPPINESS · Takadanobaba · ¥4,000 pp',
-              places.cap.info,
-              'open',
-              20,
-              'JR Yamanote + walk · 25–35 min|JR 山手線加步行 · 25–35 分鐘',
-            ),
-          ]),
-      stop(
-        dinner ? '18:30' : '17:00',
-        restaurant,
-        'food',
-        dinner ? 4 : 5,
-        dinner ? 'Shinjuku ramen|新宿拉麵' : 'Early sushi dinner|早場壽司',
-        places[restaurant].name,
-        places[restaurant].info,
-        'open',
-        tokyo ? 'ocha' : 'cap',
-        tokyo
-          ? 'JR Chuo + walk · 25–35 min|JR 中央線加步行 · 25–35 分鐘'
-          : 'Walk + JR Yamanote · 35–45 min|步行加 JR 山手線 · 35–45 分鐘',
+            {
+              ...stop(
+                '15:00',
+                cafeId,
+                'cafe',
+                chosenCafe.art,
+                chosenCafe.title,
+                chosenCafe.summary,
+                places[cafeId].info,
+                'open',
+                20,
+                cafeId === 'cap'
+                  ? 'JR Yamanote + walk · 25–35 min|JR 山手線加步行 · 25–35 分鐘'
+                  : 'Train + walk · check live route|搭車加步行 · 請查即時路線',
+              ),
+              cafeStop: true,
+            },
+          ]
+      ).map((s) => withChoice('tokyo', s)),
+      withChoice(
+        'dinner',
+        stop(
+          dinner ? '18:30' : '17:00',
+          restaurant,
+          'food',
+          dinner ? 4 : 5,
+          dinner ? 'Shinjuku ramen|新宿拉麵' : 'Early sushi dinner|早場壽司',
+          places[restaurant].name,
+          places[restaurant].info,
+          'open',
+          tokyo ? 'ocha' : cafeId,
+          tokyo
+            ? 'JR Chuo + walk · 25–35 min|JR 中央線加步行 · 25–35 分鐘'
+            : cafeId === 'cap'
+              ? 'Walk + JR Yamanote · 35–45 min|步行加 JR 山手線 · 35–45 分鐘'
+              : 'Train + walk · check live route|搭車加步行 · 請查即時路線',
+        ),
       ),
       stop(
         dinner ? '19:40' : '18:45',
@@ -435,7 +487,8 @@ export function itinerary({ tokyo, dinner, bbq, xmas, train: late } = {}) {
               'ocha',
               'Walk · 15–20 min|步行 · 15–20 分鐘',
             ),
-          ]),
+          ]
+      ).map((s) => withChoice('tokyo', s)),
       stop(
         '16:30',
         'market',
@@ -448,21 +501,24 @@ export function itinerary({ tokyo, dinner, bbq, xmas, train: late } = {}) {
         tokyo ? 9 : 28,
         'JR to Sugamo or Suidobashi + Mita line · 35–50 min|JR 巢鴨或水道橋轉三田線 · 35–50 分鐘',
       ),
-      stop(
-        '20:30',
-        yakiniku,
-        'food',
-        3,
-        bbq ? 'Yakiniku Toraji|焼肉トラジ' : 'Gyu-Kaku dinner|牛角晚餐',
-        bbq
-          ? 'Azabu-Juban · pork & seafood|麻布十番 · 豬同海鮮'
-          : 'Hamamatsucho · pork & chicken|浜松町 · 豬同雞',
-        places[yakiniku].info,
-        'open',
-        'market',
-        bbq
-          ? 'Walk to Daimon + Oedo · 25–35 min|行去大門轉大江戶線 · 25–35 分鐘'
-          : 'Walk · 10–15 min|步行 · 10–15 分鐘',
+      withChoice(
+        'bbq',
+        stop(
+          '20:30',
+          yakiniku,
+          'food',
+          3,
+          bbq ? 'Yakiniku Toraji|焼肉トラジ' : 'Gyu-Kaku dinner|牛角晚餐',
+          bbq
+            ? 'Azabu-Juban · pork & seafood|麻布十番 · 豬同海鮮'
+            : 'Hamamatsucho · pork & chicken|浜松町 · 豬同雞',
+          places[yakiniku].info,
+          'open',
+          'market',
+          bbq
+            ? 'Walk to Daimon + Oedo · 25–35 min|行去大門轉大江戶線 · 25–35 分鐘'
+            : 'Walk · 10–15 min|步行 · 10–15 分鐘',
+        ),
       ),
       stop(
         '22:00',
@@ -564,21 +620,24 @@ export function itinerary({ tokyo, dinner, bbq, xmas, train: late } = {}) {
         'Breakfast and a weather check|早餐同睇天氣',
         'No fixed daytime bookings. Ask the lodge about snow conditions and confirm transport to Hakuba Station tomorrow.|日頭冇預約。問旅館雪況同確認明天點去白馬站。',
       ),
-      stop(
-        '10:30',
-        'ski',
-        xmas ? 'ski' : 'pin',
-        xmas ? 10 : 11,
-        xmas ? 'Another day on the slopes|再玩一日雪' : 'Snowy village walk|雪村散步',
-        xmas
-          ? 'Extra lift pass and rental required|另需確認額外雪票同租借'
-          : 'Gondola base & photos together|纜車山腳影合照',
-        xmas
-          ? 'Only if lifts and suitable runs are open and you feel ready. No lesson or ticket is assumed today.|確認雪道同纜車開放及適合自己程度先去。今日未有已確認課堂或雪票。'
-          : 'Stay around the village and take a café break. If it snows heavily, swap this for a quiet morning inside.|喺村附近影相飲咖啡，落大雪就留喺室內休息。',
-        'option',
-        38,
-        'Walk · 10–15 min|步行 · 10–15 分鐘',
+      withChoice(
+        'xmas',
+        stop(
+          '10:30',
+          'ski',
+          xmas ? 'ski' : 'pin',
+          xmas ? 10 : 11,
+          xmas ? 'Another day on the slopes|再玩一日雪' : 'Snowy village walk|雪村散步',
+          xmas
+            ? 'Extra lift pass and rental required|另需確認額外雪票同租借'
+            : 'Gondola base & photos together|纜車山腳影合照',
+          xmas
+            ? 'Only if lifts and suitable runs are open and you feel ready. No lesson or ticket is assumed today.|確認雪道同纜車開放及適合自己程度先去。今日未有已確認課堂或雪票。'
+            : 'Stay around the village and take a café break. If it snows heavily, swap this for a quiet morning inside.|喺村附近影相飲咖啡，落大雪就留喺室內休息。',
+          'option',
+          38,
+          'Walk · 10–15 min|步行 · 10–15 分鐘',
+        ),
       ),
       stop(
         '12:30',
@@ -736,26 +795,29 @@ export function itinerary({ tokyo, dinner, bbq, xmas, train: late } = {}) {
         'nawa',
         'Walk · 15 min|步行 · 15 分鐘',
       ),
-      stop(
-        late ? '17:20' : '16:30',
-        'sj',
-        'rail',
-        8,
-        late ? 'Azusa 50 to Shinjuku|Azusa 50 去新宿' : 'Azusa 46 to Shinjuku|Azusa 46 去新宿',
-        (late ? '20:08' : '19:06') +
-          ' · Shinjuku · ~¥6,730 pp|' +
+      withChoice(
+        'train',
+        stop(
+          late ? '17:20' : '16:30',
+          'sj',
+          'rail',
+          8,
+          late ? 'Azusa 50 to Shinjuku|Azusa 50 去新宿' : 'Azusa 46 to Shinjuku|Azusa 46 去新宿',
           (late ? '20:08' : '19:06') +
-          ' 到新宿 · 每人約 ¥6,730',
-        late
-          ? 'Later train with less room for delays. Go straight to Haneda on arrival.|較遲班次，誤點緩衝較少，落車直去羽田。'
-          : 'Earlier option leaves more airport time. Confirm seats and schedule.|早班有更多時間去機場，要再查座位同班次。',
-        'open',
-        'mat',
-        late
-          ? 'Limited express · 2h 48m|特急 · 2 小時 48 分'
-          : 'Limited express · 2h 36m|特急 · 2 小時 36 分',
-        'JST',
-        train,
+            ' · Shinjuku · ~¥6,730 pp|' +
+            (late ? '20:08' : '19:06') +
+            ' 到新宿 · 每人約 ¥6,730',
+          late
+            ? 'Later train with less room for delays. Go straight to Haneda on arrival.|較遲班次，誤點緩衝較少，落車直去羽田。'
+            : 'Earlier option leaves more airport time. Confirm seats and schedule.|早班有更多時間去機場，要再查座位同班次。',
+          'open',
+          'mat',
+          late
+            ? 'Limited express · 2h 48m|特急 · 2 小時 48 分'
+            : 'Limited express · 2h 36m|特急 · 2 小時 36 分',
+          'JST',
+          train,
+        ),
       ),
       stop(
         late ? '20:15' : '19:20',
@@ -798,22 +860,51 @@ export function itinerary({ tokyo, dinner, bbq, xmas, train: late } = {}) {
 }
 
 export const homes = ['tko', 30, 30, 30, 38, 38, 38, 38, 'sho']
-export function buildDays(plan, extras) {
+const kindToIcon = {
+  food: 'food',
+  cafe: 'cafe',
+  shop: 'shop',
+  stay: 'stay',
+  transit: 'rail',
+  visit: 'pin',
+}
+export function buildDays(plan, extras, swaps = {}) {
   return itinerary(plan).map((day, d) => {
+    const daySwaps = swaps?.[d] || {}
+    const swappedDay = day.map((s) => {
+      const replacementId = daySwaps[s.id]
+      const np = replacementId != null ? places[replacementId] : null
+      if (!np || String(np.id) === String(s.place)) return s
+      const zhName = zhNames[np.id] || np.name
+      const zhArea = areaZh[np.area] || np.area
+      return {
+        ...s,
+        place: np.id,
+        icon: kindToIcon[np.kind] || 'pin',
+        title: `${np.name}|${zhName}`,
+        summary: `${np.area}|${zhArea}`,
+        detail: np.info,
+        status: 'option',
+        via: s.from ? 'Check live route|查看即時路線' : s.via,
+        swapped: true,
+        originalTitle: s.title,
+      }
+    })
     const custom = (extras[d] || []).map(({ place, time }) => ({
       ...stop(time, place, 'pin', null, places[place].name, places[place].area, places[place].info, 'option'),
       custom: true,
     }))
-    return [...day, ...custom]
+    return [...swappedDay, ...custom]
       .sort((a, b) => a.time.localeCompare(b.time))
       .map((s, i, list) => {
         const zone = d === 0 ? (s.time < '13:05' ? 'HKT' : s.time < '19:20' ? 'TPE' : 'JST') : 'JST'
         if (s.custom) s = { ...s, zone }
         if (!i && !s.custom) return s
-        const from = list[i - 1]?.place || homes[d]
+        const prev = list[i - 1]
+        const from = prev?.place || homes[d]
         if (
           s.custom ||
-          (list[i - 1]?.custom && s.icon !== 'flight' && !(s.icon === 'rail' && s.title.includes('Azusa')))
+          ((prev?.custom || prev?.swapped) && s.icon !== 'flight' && !(s.icon === 'rail' && s.title.includes('Azusa')))
         )
           return { ...s, from: from === s.place ? null : from, via: 'Check live route|查看即時路線' }
         return s

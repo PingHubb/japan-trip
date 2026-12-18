@@ -49,6 +49,12 @@ import { TravelMap, dayPins } from './Map'
 import {
   places,
   allPlaces,
+  zhNames,
+  areaZh,
+  placeName,
+  placeArea,
+  parseGoogleMapsInput,
+  syncCustomPlaces,
   kindNames,
   picks,
   artFor,
@@ -58,7 +64,17 @@ import {
   pinLink,
   directions,
 } from './places'
-import { buildDays, weekdays, locations, titles, choices, options, homes, statuses } from './days'
+import {
+  buildDays,
+  weekdays,
+  locations,
+  titles,
+  choices,
+  options,
+  animalCafes,
+  homes,
+  statuses,
+} from './days'
 import { Packing } from './Packing'
 import { AnchorSelect, NearbyPreview, NearbyExplorer } from './Nearby'
 import './style.css'
@@ -108,7 +124,31 @@ function useSaved(key, initial) {
   }, [k, value])
   return [value, set]
 }
-const Art = ({ n }) => <div aria-hidden="true" className={'art art' + n} />
+const artMeta = {
+  flight: [Plane, 'Flight|航班'],
+  rail: [TrainFront, 'Rail|鐵路'],
+  bus: [BusFront, 'Bus|巴士'],
+  transit: [TrainFront, 'Transit|交通'],
+  stay: [BedDouble, 'Stay|住宿'],
+  food: [Utensils, 'Food|美食'],
+  cafe: [Coffee, 'Café|咖啡'],
+  shop: [ShoppingBag, 'Shop|購物'],
+  bag: [Luggage, 'Gear|裝備'],
+  ski: [MountainSnow, 'Ski|滑雪'],
+  todo: [Bell, 'Todo|提醒'],
+  pin: [MapPin, 'Sight|景點'],
+  visit: [MapPin, 'Sight|景點'],
+}
+function Art({ kind = 'pin' }) {
+  const { t } = useTrip()
+  const [Icon, label] = artMeta[kind] || artMeta.pin
+  return (
+    <div aria-hidden="true" className={'art art-tile art-' + kind}>
+      <Icon size={24} strokeWidth={2.1} />
+      <span>{t(label)}</span>
+    </div>
+  )
+}
 const Out = ({ to, children, className = 'action' }) => (
   <a href={to} className={className} target="_blank" rel="noreferrer">
     {children}
@@ -126,9 +166,11 @@ function Tag({ s }) {
 }
 
 function App() {
-  const [zh, setZh] = useSaved('zh', false),
+  const [zh, setZh] = useSaved('langZh', true),
     [plan, setPlan] = useSaved('plan', {}),
     [extras, setExtras] = useSaved('extra', {}),
+    [swaps, setSwaps] = useSaved('swaps', {}),
+    [customPlaces, setCustomPlaces] = useSaved('customPlaces', []),
     [hearts, setHearts] = useSaved('hearts', picks),
     [done, setDone] = useSaved('done', {}),
     [notes, setNotes] = useSaved('notes', {}),
@@ -142,7 +184,8 @@ function App() {
   const timer = useRef(),
     tabs = useRef()
   const t = (text = '') => text.split('|')[zh ? 1 : 0] || text.split('|')[0]
-  const days = useMemo(() => buildDays(plan, extras), [plan, extras])
+  syncCustomPlaces(customPlaces)
+  const days = useMemo(() => buildDays(plan, extras, swaps), [plan, extras, swaps, customPlaces])
   const day = days[d],
     flight = d === 0 || d === 8
   const pins = dayPins(day),
@@ -178,7 +221,7 @@ function App() {
       el.parentElement.scrollLeft = el.offsetLeft - el.parentElement.clientWidth / 2 + el.offsetWidth / 2
   }, [d, tab])
   useEffect(() => {
-    document.documentElement.lang = zh ? 'zh-HK' : 'en'
+    document.documentElement.lang = zh ? 'zh-TW' : 'en'
   }, [zh])
   useEffect(() => {
     function update() {
@@ -192,6 +235,47 @@ function App() {
     }
   }, [])
   const modal = stack.at(-1)
+  const swapStop = (dayIndex, stopId, p) => {
+    setSwaps((prev) => ({
+      ...prev,
+      [dayIndex]: { ...(prev[dayIndex] || {}), [stopId]: p.id },
+    }))
+    notify(`Changed stop to ${p.name}|已將行程改為${zhNames[p.id] || p.name}`)
+  }
+  const restoreStop = (dayIndex, stopId) => {
+    setSwaps((prev) => {
+      const nextDay = { ...(prev[dayIndex] || {}) }
+      delete nextDay[stopId]
+      return { ...prev, [dayIndex]: nextDay }
+    })
+    notify('Restored original stop|已還原原本行程')
+  }
+  const addCustomPlace = (item) => {
+    const id = 'custom-' + Date.now()
+    const next = [...customPlaces, { ...item, id }]
+    syncCustomPlaces(next)
+    setCustomPlaces(next)
+    notify(`Added place: ${item.name}|已新增地點：${item.name}`)
+    return id
+  }
+  const deleteCustomPlace = (id) => {
+    const next = customPlaces.filter((c) => c.id !== id)
+    syncCustomPlaces(next)
+    setCustomPlaces(next)
+    setHearts((prev) => prev.filter((x) => x !== id))
+    setExtras((prev) =>
+      Object.fromEntries(Object.entries(prev).map(([dayK, list]) => [dayK, (list || []).filter((x) => x.place !== id)])),
+    )
+    setSwaps((prev) =>
+      Object.fromEntries(
+        Object.entries(prev).map(([dayK, mapObj]) => [
+          dayK,
+          Object.fromEntries(Object.entries(mapObj || {}).filter(([, pId]) => pId !== id)),
+        ]),
+      ),
+    )
+    notify('Custom place deleted|已刪除自訂地點')
+  }
   const context = {
     zh,
     t,
@@ -211,6 +295,12 @@ function App() {
     setPlan,
     extras,
     setExtras,
+    swaps,
+    swapStop,
+    restoreStop,
+    customPlaces,
+    addCustomPlace,
+    deleteCustomPlace,
     hearts,
     setHearts,
     done,
@@ -327,7 +417,7 @@ function App() {
   )
 }
 function Schedule() {
-  const { t, d, day, flight, route, open, goTo, notes, done, setDone, notify } = useTrip()
+  const { t, d, day, flight, route, open, goTo, notes, done, setDone, notify, swapStop, customPlaces } = useTrip()
   const [mapView, setMapView] = useState(false)
   const [ground, setGround] = useState(false)
   const local = flight && ground
@@ -340,17 +430,24 @@ function Schedule() {
   const sequence = day.flatMap((s) =>
     !s.from || s.icon === 'flight' || (d === 0 && s.zone !== 'JST')
       ? []
-      : [[places[s.from].point, places[s.place].point]],
+      : [{ from: places[s.from], to: places[s.place], via: s.via, time: s.time }],
   )
+  const flightLegs = day
+    .filter((s) => s.icon === 'flight' && s.from)
+    .map((s) => ({ from: places[s.from], to: places[s.place], via: s.via, time: s.time }))
+  const mapSegments = flight && !local ? flightLegs : sequence
   const map = (
     <>
       <TravelMap
         t={t}
         pins={shown}
-        segments={sequence}
+        segments={mapSegments}
         flight={flight && !local}
+        dayStops={day}
+        customCount={customPlaces.length}
+        onSwapStop={(stopId, p) => swapStop(d, stopId, p)}
         onPin={(p) => open('place', { p })}
-        expand={() => open('map', { local, pins: shown, segments: sequence })}
+        expand={() => open('map', { local, pins: shown, segments: mapSegments })}
       />
       {flight && (
         <button className="switch" onClick={() => setGround(!ground)}>
@@ -449,7 +546,7 @@ function Schedule() {
                   </button>
                 </div>
                 <button className="stop-card" onClick={() => open('stop', { s })}>
-                  <Art n={s.art ?? artFor(p)} />
+                  <Art kind={s.icon} />
                   <div className="description">
                     <h3>{t(s.title)}</h3>
                     <p>{t(s.summary)}</p>
@@ -478,6 +575,12 @@ function Schedule() {
                         </>
                       )}
                       <Tag s={s} />
+                      {s.choice && (
+                        <span className="switch-hint">
+                          <ArrowLeftRight />
+                          {t('Switchable|可切換')}
+                        </span>
+                      )}
                     </div>
                   </div>
                   <ChevronRight className="more" size={19} />
@@ -524,7 +627,7 @@ function Schedule() {
               <ChevronRight />
             </button>
           )}
-          <button onClick={() => open('map', { local, pins: shown, segments: sequence })}>
+          <button onClick={() => open('map', { local, pins: shown, segments: mapSegments })}>
             <Route />
             {t('Route details|路線詳情')}
             <ChevronRight />
@@ -567,13 +670,14 @@ function RouteList() {
 }
 function Modal({ data, nested }) {
   const ref = useRef()
-  const { t, back, close, open, notes, setNotes, d, day, hearts, flight, route } = useTrip()
+  const { t, back, close, open, notes, setNotes, d, day, hearts, flight, route, swapStop, customPlaces } = useTrip()
   const { type, p, s } = data
   const labels = {
     stop: 'Stop details|行程詳情',
     place: 'Place details|地點詳情',
     share: 'Share your day|分享當日行程',
     add: 'Add a stop|加入地點',
+    newplace: 'Add custom place|新增自訂地點',
     plans: 'Choose a plan|選擇方案',
     note: 'Day notes|當日筆記',
     map: 'Route details|路線詳情',
@@ -623,6 +727,7 @@ function Modal({ data, nested }) {
           {type === 'share' && <Share />}
           {type === 'travel' && <Essentials />}
           {type === 'add' && <Add p={p} />}
+          {type === 'newplace' && <NewPlace />}
           {type === 'note' && (
             <form
               onSubmit={(e) => {
@@ -658,9 +763,20 @@ function Modal({ data, nested }) {
                 full
                 t={t}
                 flight={flight && !data.local}
-                pins={data.pins || route}
-                segments={data.segments}
+                pins={data.explore ? data.pins || route : dayPins(day)}
+                segments={
+                  data.explore || (flight && !data.local)
+                    ? data.segments
+                    : day.flatMap((s) =>
+                        !s.from || s.icon === 'flight' || (d === 0 && s.zone !== 'JST')
+                          ? []
+                          : [{ from: places[s.from], to: places[s.place], via: s.via, time: s.time }],
+                      )
+                }
                 explore={data.explore}
+                dayStops={day}
+                customCount={customPlaces.length}
+                onSwapStop={data.explore ? undefined : (stopId, p) => swapStop(d, stopId, p)}
                 onPin={(p) => open('place', { p })}
               />
               {!data.explore && <RouteList />}
@@ -706,11 +822,27 @@ function LinkSet({ p, from, mode = 'transit', url }) {
   )
 }
 function StopDetail({ s, bookDay }) {
-  const { t, done, setDone, d: current, days, hearts, extras, setExtras, close, open, notify } = useTrip()
+  const {
+    t,
+    done,
+    setDone,
+    d: current,
+    days,
+    hearts,
+    plan,
+    setPlan,
+    extras,
+    setExtras,
+    restoreStop,
+    close,
+    open,
+    notify,
+  } = useTrip()
   const d = bookDay ?? current
   const k = d + '-' + s.id,
     p = places[s.place],
     from = places[s.from]
+  const choice = s.choice && choices[s.choice]
   const mode =
     s.icon === 'flight'
       ? 'flight'
@@ -722,7 +854,7 @@ function StopDetail({ s, bookDay }) {
   return (
     <>
       <div className="detail-title">
-        <Art n={s.art ?? artFor(p)} />
+        <Art kind={s.icon} />
         <div>
           <strong>
             {dateLabel(d, t)} · {s.time} {s.zone === 'TPE' ? t('Taipei|台北') : s.zone}
@@ -733,6 +865,70 @@ function StopDetail({ s, bookDay }) {
       </div>
       <p>{t(s.summary)}</p>
       <p>{t(s.detail)}</p>
+      {s.cafeStop && (
+        <div className="options inline-plan">
+          <div className="inline-plan-head">
+            <Coffee size={16} />
+            <strong>{t('Switch animal café|切換動物咖啡店')}</strong>
+            <span>{t('Keeps your day order|保留當日行程次序')}</span>
+          </div>
+          {animalCafes.map((c) => {
+            const active = s.place === c.id
+            const [en, zhName] = c.title.split('|')
+            return (
+              <button
+                key={c.id}
+                aria-pressed={active}
+                onClick={() => {
+                  if (active) return
+                  setPlan({ ...plan, cafe: c.id })
+                  close()
+                  notify(`Switched to ${en}|已切換為${zhName || en}`)
+                }}
+              >
+                <div>
+                  <b>{placeName(places[c.id], t)}</b>
+                  <p>{t(c.note)}</p>
+                </div>
+                {active ? <CheckCircle2 /> : <ArrowLeftRight size={18} className="swap-icon" />}
+              </button>
+            )
+          })}
+        </div>
+      )}
+      {choice && (
+        <div className="options inline-plan">
+          <div className="inline-plan-head">
+            <ArrowLeftRight size={16} />
+            <strong>{t(s.cafeStop ? 'Or swap Dec 20 & 21 order|或者調換 20、21 號次序' : 'Switch plan|切換方案')}</strong>
+            <span>{t(choice[0])}</span>
+          </div>
+          {[0, 1].map((i) => {
+            const active = !!plan[s.choice] === !!i
+            const [en, zhName] = choice[1 + i * 2].split('|')
+            return (
+              <button
+                key={i}
+                aria-pressed={active}
+                onClick={() => {
+                  if (active) return
+                  const next = { ...plan, [s.choice]: i }
+                  if (s.choice === 'tokyo') delete next.cafe
+                  setPlan(next)
+                  close()
+                  notify(`Switched to ${en}|已切換為${zhName || en}`)
+                }}
+              >
+                <div>
+                  <b>{t(choice[1 + i * 2])}</b>
+                  <p>{t(choice[2 + i * 2])}</p>
+                </div>
+                {active ? <CheckCircle2 /> : <ArrowLeftRight size={18} className="swap-icon" />}
+              </button>
+            )
+          })}
+        </div>
+      )}
       {from && (
         <div className="leg">
           <b>
@@ -740,7 +936,7 @@ function StopDetail({ s, bookDay }) {
             {t(s.via)}
           </b>
           <p>
-            {from.name} → {p.name}
+            {placeName(from, t)} → {placeName(p, t)}
           </p>
           <small>
             {distance(km(p.point, from.point))}{' '}
@@ -750,7 +946,7 @@ function StopDetail({ s, bookDay }) {
       )}
       <button className="place-link" onClick={() => open('place', { p })}>
         <MapPin />
-        {p.name}
+        {placeName(p, t)}
         <ChevronRight />
       </button>
       <LinkSet p={p} from={from} mode={mode} url={s.url} />
@@ -766,6 +962,18 @@ function StopDetail({ s, bookDay }) {
         <CheckCircle2 />
         {t(done[k] ? 'Undo completion|取消完成' : 'Mark as done|標為完成')}
       </button>
+      {s.swapped && (
+        <button
+          className="btn wide"
+          onClick={() => {
+            restoreStop(d, s.id)
+            close()
+          }}
+        >
+          <ArrowLeftRight />
+          {t('Restore original stop|還原原本行程')}
+        </button>
+      )}
       {s.custom && (
         <button
           className="btn wide danger"
@@ -790,7 +998,7 @@ function Favorite({ p }) {
     <button
       className={'favorite ' + (liked ? 'liked' : '')}
       aria-pressed={liked}
-      aria-label={t('Favorite |喜愛 ') + p.name}
+      aria-label={t('Favorite |喜愛 ') + placeName(p, t)}
       onClick={() => setHearts(liked ? hearts.filter((i) => i !== p.id) : [...hearts, p.id])}
     >
       <Heart size={20} fill={liked ? 'currentColor' : 'none'} />
@@ -820,14 +1028,14 @@ const cafeNotes = {
   ],
 }
 function PlaceDetail({ p }) {
-  const { t, d, days, hearts, open, goTo } = useTrip()
+  const { t, d, days, hearts, open, goTo, deleteCustomPlace, close } = useTrip()
   const [base, setBase] = useState(d === 0 && p.point[0] > 30 ? 30 : homes[d])
   const origin = places[base]
   const matches = days.flatMap((day, i) => day.filter((s) => s.place === p.id).map((s) => [i, s]))
   return (
     <>
       <div className="row">
-        <h2>{p.name}</h2>
+        <h2>{placeName(p, t)}</h2>
         <Favorite p={p} />
       </div>
       <div className="facts">
@@ -837,7 +1045,7 @@ function PlaceDetail({ p }) {
             {p.rating.toFixed(1)}
           </span>
         )}
-        {p.area} · {t(kindNames[p.kind])}
+        {placeArea(p, t)} · {t(kindNames[p.kind])}
       </div>
       <p>{t(p.info)}</p>
       {cafeNotes[p.id] && (
@@ -886,7 +1094,7 @@ function PlaceDetail({ p }) {
               ]),
             ].map((id) => (
               <option key={id} value={id}>
-                {places[id].name}
+                {placeName(places[id], t)}
               </option>
             ))}
           </select>
@@ -913,7 +1121,128 @@ function PlaceDetail({ p }) {
           {t('Add to itinerary|加入行程')}
         </button>
       )}
+      {p.customPlace && (
+        <button
+          className="btn wide danger"
+          onClick={() => {
+            deleteCustomPlace(p.id)
+            close()
+          }}
+        >
+          <Trash2 />
+          {t('Delete custom place|刪除自訂地點')}
+        </button>
+      )}
     </>
+  )
+}
+function NewPlace() {
+  const { t, addCustomPlace, close } = useTrip()
+  const [rawLink, setRawLink] = useState('')
+  const [name, setName] = useState('')
+  const [area, setArea] = useState('')
+  const [kind, setKind] = useState('food')
+  const [info, setInfo] = useState('')
+  const parsed = useMemo(() => parseGoogleMapsInput(rawLink), [rawLink])
+
+  function handleLinkChange(val) {
+    setRawLink(val)
+    const next = parseGoogleMapsInput(val)
+    if (next.name && !name.trim()) setName(next.name)
+  }
+
+  return (
+    <form
+      onSubmit={(e) => {
+        e.preventDefault()
+        if (!parsed.point || !name.trim()) return
+        addCustomPlace({
+          name: name.trim(),
+          area: area.trim() || '東京',
+          kind,
+          point: parsed.point,
+          info: info.trim() || 'Custom saved place.|自訂新增地點。',
+          url: /^https?:\/\//i.test(rawLink.trim()) ? rawLink.trim() : undefined,
+        })
+        close()
+      }}
+    >
+      <label>
+        {t('Google Maps link or coordinates|Google Maps 連結或座標')}
+        <input
+          required
+          value={rawLink}
+          onChange={(e) => handleLinkChange(e.target.value)}
+          placeholder={t(
+            'Paste Google Maps URL or 35.6895, 139.6917|貼上 Google Maps 完整網址或座標 (例如 35.6895, 139.6917)',
+          )}
+        />
+      </label>
+      {parsed.point ? (
+        <p className="coord-ok">
+          <Check size={15} />
+          {t('Coordinates detected:|已讀取座標：')}{' '}
+          {parsed.point[0].toFixed(5)}, {parsed.point[1].toFixed(5)}
+        </p>
+      ) : parsed.shortLink ? (
+        <p className="notice">
+          {t(
+            'Short maps.app.goo.gl links cannot be resolved offline. Open it in your browser first and paste the full URL, or copy the coordinates (e.g. 35.6895, 139.6917).|短連結未能直接讀座標。請先喺瀏覽器打開再複製完整網址，或者喺 Google Maps 右鍵／長按複製座標（例如 35.6895, 139.6917）。',
+          )}
+        </p>
+      ) : (
+        <p className="fine">
+          {t(
+            'Tip: Right-click or long-press any pin in Google Maps to copy its coordinates, or paste the full address bar URL.|貼士：喺 Google Maps 長按／右鍵地點即可複製座標，或貼上瀏覽器完整網址。',
+          )}
+        </p>
+      )}
+      <label>
+        {t('Place name|地點名稱')}
+        <input
+          required
+          value={name}
+          onChange={(e) => setName(e.target.value)}
+          placeholder={t('e.g. Ichiran Shinjuku|例如：一蘭拉麵 新宿店')}
+        />
+      </label>
+      <label>
+        {t('Area|地區')}
+        <input
+          value={area}
+          onChange={(e) => setArea(e.target.value)}
+          placeholder={t('e.g. Shinjuku, Shibuya, Hakuba|例如：新宿、澀谷、白馬')}
+        />
+      </label>
+      <label>
+        {t('Category|類別')}
+        <select value={kind} onChange={(e) => setKind(e.target.value)}>
+          {Object.entries(kindNames).map(([k, label]) => (
+            <option key={k} value={k}>
+              {t(label)}
+            </option>
+          ))}
+        </select>
+      </label>
+      <label>
+        {t('Notes (optional)|備註（可選）')}
+        <textarea
+          rows="3"
+          value={info}
+          onChange={(e) => setInfo(e.target.value)}
+          placeholder={t('Opening hours, what to order…|營業時間、必點菜式…')}
+        />
+      </label>
+      <p className="fine">
+        {t(
+          'Saved in this browser. It will immediately appear in Places, Nearby, and the map view picker.|會儲喺呢個瀏覽器，並即時顯示喺「地點」、「附近」同地圖「視野內地點」。',
+        )}
+      </p>
+      <button disabled={!parsed.point || !name.trim()} className="action">
+        <Plus />
+        {t('Save custom place|儲存自訂地點')}
+      </button>
+    </form>
   )
 }
 function Add({ p }) {
@@ -940,7 +1269,7 @@ function Add({ p }) {
             .filter((x) => x.id !== 4)
             .map((x) => (
               <option key={x.id} value={x.id}>
-                {x.name} · {x.area}
+                {placeName(x, t)} · {placeArea(x, t)}
               </option>
             ))}
         </select>
@@ -990,7 +1319,15 @@ function Plans() {
         <div className="options" key={key}>
           <h3>{t(choices[key][0])}</h3>
           {[0, 1].map((i) => (
-            <button key={i} aria-pressed={!!draft[key] === !!i} onClick={() => edit({ ...draft, [key]: i })}>
+            <button
+              key={i}
+              aria-pressed={!!draft[key] === !!i}
+              onClick={() => {
+                const next = { ...draft, [key]: i }
+                if (key === 'tokyo') delete next.cafe
+                edit(next)
+              }}
+            >
               <div>
                 <b>{t(choices[key][1 + i * 2])}</b>
                 <p>{t(choices[key][2 + i * 2])}</p>
@@ -1000,6 +1337,23 @@ function Plans() {
           ))}
         </div>
       ))}
+      {d === 1 && (
+        <div className="options">
+          <h3>{t('Dec 20 · Animal café|12 月 20 日 · 動物咖啡店')}</h3>
+          {animalCafes.map((c) => {
+            const active = (draft.cafe || (draft.tokyo ? 'owl' : 'cap')) === c.id
+            return (
+              <button key={c.id} aria-pressed={active} onClick={() => edit({ ...draft, cafe: c.id })}>
+                <div>
+                  <b>{placeName(places[c.id], t)}</b>
+                  <p>{t(c.note)}</p>
+                </div>
+                {active && <CheckCircle2 />}
+              </button>
+            )
+          })}
+        </div>
+      )}
       {d < 3 && (
         <>
           <h3>{t('More café ideas|其他動物咖啡店')}</h3>
@@ -1156,11 +1510,11 @@ function PlaceRows({ items, origin, selectedId, onRouteSelect }) {
         return (
           <div key={p.id} className={'place-item' + (active ? ' selected' : '')}>
             <button onClick={() => open('place', { p })}>
-              <Art n={artFor(p)} />
+              <Art kind={p.kind} />
               <div>
-                <b>{p.name}</b>
+                <b>{placeName(p, t)}</b>
                 <small>
-                  {p.area} · {t(kindNames[p.kind])}
+                  {placeArea(p, t)} · {t(kindNames[p.kind])}
                 </small>
                 <div className="facts">
                   {p.rating && (
@@ -1175,7 +1529,7 @@ function PlaceRows({ items, origin, selectedId, onRouteSelect }) {
                       {d <= 0.01 ? t('Center|起點') : distance(d)}
                     </span>
                   )}
-                  {est && <span className="est-pill">{t(est.label)}</span>}
+                  {est && est.local && <span className="est-pill">{t(est.label)}</span>}
                   {[4, 12, 32].includes(p.id) && (
                     <span className="warning">{t(p.id === 4 ? 'Excluded|已排除' : 'Check menu|先問餐牌')}</span>
                   )}
@@ -1186,7 +1540,7 @@ function PlaceRows({ items, origin, selectedId, onRouteSelect }) {
               {onRouteSelect && d > 0.01 && (
                 <button
                   className={'icon-btn row-route' + (active ? ' active' : '')}
-                  aria-label={t('See route on map|喺地圖睇路線') + ' ' + p.name}
+                  aria-label={t('See route on map|喺地圖睇路線') + ' ' + placeName(p, t)}
                   title={t('See route on map|喺地圖睇路線')}
                   onClick={() => onRouteSelect(p)}
                 >
@@ -1222,7 +1576,21 @@ function Explore() {
       (p) =>
         (!savedOnly || p.cid) &&
         (kind === 'all' || (kind === 'liked' ? hearts.includes(p.id) : p.kind === kind)) &&
-        (p.name + ' ' + p.area + ' ' + p.info + ' ' + p.query).toLowerCase().includes(q.trim().toLowerCase()),
+        (
+          p.name +
+          ' ' +
+          (zhNames[p.id] || '') +
+          ' ' +
+          p.area +
+          ' ' +
+          (areaZh[p.area] || '') +
+          ' ' +
+          p.info +
+          ' ' +
+          p.query
+        )
+          .toLowerCase()
+          .includes(q.trim().toLowerCase()),
     )
     .sort((a, b) => km(a.point, origin) - km(b.point, origin))
   const candidates = items.filter((p) => p.id !== anchorObj.id)
@@ -1253,7 +1621,13 @@ function Explore() {
   }
   return (
     <section className="sub">
-      <h1>{t('Explore places|探索地點')}</h1>
+      <div className="row">
+        <h1>{t('Explore places|探索地點')}</h1>
+        <button className="btn" onClick={() => open('newplace')}>
+          <Plus />
+          {t('Add place|新增地點')}
+        </button>
+      </div>
       <div className="filters">
         <label className="search">
           <Search />
@@ -1348,8 +1722,8 @@ function Explore() {
               <div className="explore-route-card">
                 <div className="route-card-top">
                   <div className="route-endpoints">
-                    <small className="route-from">{anchorObj.name} →</small>
-                    <h4>{selectedTarget.name}</h4>
+                    <small className="route-from">{placeName(anchorObj, t)} →</small>
+                    <h4>{placeName(selectedTarget, t)}</h4>
                   </div>
                   <div className="route-metric">
                     <strong>
@@ -1443,7 +1817,7 @@ function Bookings() {
             .filter((s) => s.status === status && !(s.place === 'ski' && s.time === '09:30'))
             .map((s) => (
               <button key={i + s.id} onClick={() => open('stop', { s, bookDay: i })}>
-                <Art n={s.art} />
+                <Art kind={s.icon} />
                 <div>
                   <small>
                     {dateLabel(i, t)} · {s.time}

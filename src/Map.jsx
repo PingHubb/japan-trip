@@ -1,9 +1,33 @@
 import { useEffect, useRef, useState } from 'react'
-import { Maximize2, Minus, Plus, LocateFixed, Map as MapIcon, Plane, Route } from 'lucide-react'
+import {
+  Maximize2,
+  Minus,
+  Plus,
+  LocateFixed,
+  Map as MapIcon,
+  Plane,
+  Route,
+  MapPin,
+  ArrowLeftRight,
+  ChevronLeft,
+  X,
+  Info,
+} from 'lucide-react'
 import L from 'leaflet'
 import 'leaflet/dist/leaflet.css'
 import land from './asia.json'
-import { places, km, distance, shortDistance, kindColors, estimateTravel } from './places'
+import {
+  places,
+  allPlaces,
+  placeName,
+  placeArea,
+  kindNames,
+  km,
+  distance,
+  shortDistance,
+  kindColors,
+  estimateTravel,
+} from './places'
 
 const ink = '#14314d',
   red = '#e84b38'
@@ -13,13 +37,46 @@ const esc = (s = '') =>
 const label = (html, type = 'geo-label', size = 0) =>
   L.divIcon({ html, className: type, iconSize: [size, size] })
 const cities = [
-  ['CHINA', 30.3, 113.6],
-  ['JAPAN', 37.5, 137.2],
-  ['SOUTH KOREA', 36.3, 127.8],
-  ['Shanghai', 31.23, 121.47],
-  ['East China Sea', 26.4, 132.4],
+  ['CHINA|中國', 30.3, 113.6, 'geo-label'],
+  ['JAPAN|日本', 37.5, 137.2, 'geo-label'],
+  ['SOUTH KOREA|南韓', 36.3, 127.8, 'geo-label'],
+  ['Shanghai|上海', 31.23, 121.47, 'geo-label city'],
+  ['East China Sea|東海', 26.4, 132.4, 'geo-label sea'],
 ]
 const cityName = { hkg: 'Hong Kong|香港', nrt: 'Tokyo|東京', tpe: 'Taipei|台北', hnd: 'Tokyo|東京' }
+function legTravelText(leg, t) {
+  const d = km(leg.from.point, leg.to.point)
+  const est = estimateTravel(d)
+  const rawVia = leg.via ? t(leg.via) : ''
+  const needsEstimate = !rawVia || /check live|即時路線/i.test(rawVia)
+  const travelText = needsEstimate
+    ? (rawVia && !/^(check live|查看即時)/i.test(rawVia) ? rawVia.split(' · ')[0] + ' · ' : '') + t(est.label)
+    : rawVia
+  return travelText + ' · ' + distance(d)
+}
+function addInteractiveLine(layer, coords, leg, options, onHover) {
+  const visible = L.polyline(coords, { ...options, interactive: false }).addTo(layer)
+  if (!leg || !onHover) return visible
+  const hit = L.polyline(coords, {
+    color: red,
+    weight: 20,
+    opacity: 0.001,
+    interactive: true,
+  }).addTo(layer)
+  hit.on('mouseover', () => {
+    visible.setStyle({ weight: (options.weight || 3) + 2, opacity: 1 })
+    onHover(leg)
+  })
+  hit.on('mouseout', () => {
+    visible.setStyle({ weight: options.weight || 3, opacity: options.opacity ?? 1 })
+    onHover(null)
+  })
+  hit.on('click', (e) => {
+    L.DomEvent.stopPropagation(e)
+    onHover(leg)
+  })
+  return visible
+}
 function arc([a, b], [c, d]) {
   const len = Math.hypot(d - b, c - a)
   if (!len) return [[a, b]]
@@ -60,18 +117,35 @@ export function TravelMap({
   hearts = [],
   onRoute,
   title,
+  dayStops = [],
+  customCount = 0,
+  onSwapStop,
 }) {
   const div = useRef(),
     map = useRef(),
     baseLayer = useRef(),
     pinsLayer = useRef(),
+    extraLayer = useRef(),
     routeLayer = useRef(),
     fit = useRef(),
     select = useRef(),
     routeCb = useRef()
   const [failed, setFailed] = useState(false)
+  const [hoveredLeg, setHoveredLeg] = useState(null)
+  const [showWindowPlaces, setShowWindowPlaces] = useState(false)
+  const [windowPlaces, setWindowPlaces] = useState([])
+  const [pickedPlace, setPickedPlace] = useState(null)
+  const panelRef = useRef()
+  useEffect(() => {
+    if (showWindowPlaces && panelRef.current && window.innerWidth <= 930) {
+      requestAnimationFrame(() =>
+        panelRef.current?.scrollIntoView({ behavior: 'smooth', block: 'nearest' }),
+      )
+    }
+  }, [showWindowPlaces, pickedPlace])
   select.current = onPin
   routeCb.current = onRoute
+  const canBrowseWindow = !flight && !explore && !anchor && typeof onSwapStop === 'function'
   const lang = t('en|zh')
   const pinKey = pins.map((p) => p.id).join(',')
   const anchorKey = anchor ? anchor.id + ':' + anchor.point.join(',') : ''
@@ -106,20 +180,6 @@ export function TravelMap({
         interactive: false,
         smoothFactor: 0.5,
       }).addTo(m)
-      cities.forEach(([name, lat, lng]) =>
-        L.marker([lat, lng], {
-          icon: label(
-            '<span>' + name + '</span>',
-            name.includes('Sea')
-              ? 'geo-label sea'
-              : name === name.toUpperCase()
-                ? 'geo-label'
-                : 'geo-label city',
-          ),
-          keyboard: false,
-          interactive: false,
-        }).addTo(m),
-      )
     } else {
       L.control.attribution({ prefix: false }).addTo(m)
       let loaded = 0
@@ -138,14 +198,29 @@ export function TravelMap({
         .addTo(m)
     }
     baseLayer.current = L.layerGroup().addTo(m)
+    extraLayer.current = L.layerGroup().addTo(m)
     pinsLayer.current = L.layerGroup().addTo(m)
     routeLayer.current = L.layerGroup().addTo(m)
+    const updateWindowPlaces = () => {
+      if (flight || !m) return
+      const bounds = m.getBounds()
+      const center = m.getCenter()
+      const cPt = [center.lat, center.lng]
+      const list = allPlaces
+        .filter((p) => p.id !== 4 && bounds.contains(p.point))
+        .sort((a, b) => km(cPt, a.point) - km(cPt, b.point))
+      setWindowPlaces(list)
+    }
+    m.on('moveend zoomend', updateWindowPlaces)
+    m.on('click', () => setHoveredLeg(null))
     const ro = new ResizeObserver(() => {
       m.invalidateSize()
       fit.current?.()
+      updateWindowPlaces()
     })
     ro.observe(div.current)
     return () => {
+      m.off('moveend zoomend', updateWindowPlaces)
       ro.disconnect()
       m.remove()
       map.current = null
@@ -158,15 +233,30 @@ export function TravelMap({
     if (!m || !baseLayer.current || !pinsLayer.current) return
     baseLayer.current.clearLayers()
     pinsLayer.current.clearLayers()
+    setHoveredLeg(null)
     const pts = pins.map((p) => p.point)
     const plannedSet = new Set(plannedIds)
     const heartSet = new Set(hearts)
 
     if (flight) {
+      cities.forEach(([name, lat, lng, cls]) =>
+        L.marker([lat, lng], {
+          icon: label('<span>' + esc(t(name)) + '</span>', cls),
+          keyboard: false,
+          interactive: false,
+        }).addTo(baseLayer.current),
+      )
       for (let i = 1; i < pts.length; i++) {
         const path = arc(pts[i - 1], pts[i])
-        L.polyline(path, { color: red, weight: 3, dashArray: '6 7', interactive: false }).addTo(
+        const leg = segments?.[i - 1]?.from
+          ? segments[i - 1]
+          : { from: pins[i - 1], to: pins[i], via: '' }
+        addInteractiveLine(
           baseLayer.current,
+          path,
+          leg,
+          { color: red, weight: 3, dashArray: '6 7' },
+          setHoveredLeg,
         )
         if (i === pts.length - 1) {
           const angle =
@@ -229,8 +319,9 @@ export function TravelMap({
         const isHeart = heartSet.has(p.id)
         const isPlanned = plannedSet.has(p.id)
         const showDist = active || idx < showBadgeCount
+        const name = placeName(p, t)
         const badgeText = active
-          ? esc(p.name) + ' · ' + shortDistance(d)
+          ? esc(name) + ' · ' + shortDistance(d)
           : showDist
             ? shortDistance(d)
             : ''
@@ -249,46 +340,60 @@ export function TravelMap({
             'radar-pin' + (active ? ' is-target' : '') + (isPlanned ? ' is-planned' : ''),
             active ? 32 : 26,
           ),
-          title: p.name + ' · ' + distance(d),
-          alt: p.name,
+          title: name + ' · ' + distance(d),
+          alt: name,
           riseOnHover: true,
           zIndexOffset: active ? 720 : 420 - idx,
         }).addTo(pinsLayer.current)
-        marker.on('add', () => marker.getElement()?.setAttribute('aria-label', p.name + ' ' + distance(d)))
+        marker.on('add', () => marker.getElement()?.setAttribute('aria-label', name + ' ' + distance(d)))
         if (!active) {
-          marker.bindTooltip(esc(p.name) + ' · ' + distance(d), { direction: 'top', offset: [0, -14] })
+          marker.bindTooltip(esc(name) + ' · ' + distance(d), { direction: 'top', offset: [0, -14] })
         }
         marker.on('click', () => select.current?.(p))
       })
 
+      const anchorLabel = placeName(anchor, t)
       const anchorMarker = L.marker(anchor.point, {
         icon: label(
-          '<i></i><b></b><span>' + esc(anchor.name) + '</span>',
+          '<i></i><b></b><span>' + esc(anchorLabel) + '</span>',
           'anchor-pin',
           22,
         ),
-        title: anchor.name,
-        alt: anchor.name,
+        title: anchorLabel,
+        alt: anchorLabel,
         zIndexOffset: 850,
       }).addTo(pinsLayer.current)
-      anchorMarker.on('add', () => anchorMarker.getElement()?.setAttribute('aria-label', anchor.name))
+      anchorMarker.on('add', () => anchorMarker.getElement()?.setAttribute('aria-label', anchorLabel))
     } else {
       // Standard day route or classic explore map
       if (!explore) {
-        L.polyline(segments || pts, { color: red, weight: 3, dashArray: '5 7', interactive: false }).addTo(
-          baseLayer.current,
-        )
+        if (segments?.length && segments[0]?.from) {
+          segments.forEach((leg) => {
+            addInteractiveLine(
+              baseLayer.current,
+              [leg.from.point, leg.to.point],
+              leg,
+              { color: red, weight: 3, dashArray: '5 7' },
+              setHoveredLeg,
+            )
+          })
+        } else {
+          L.polyline(segments || pts, { color: red, weight: 3, dashArray: '5 7', interactive: false }).addTo(
+            baseLayer.current,
+          )
+        }
       }
       pins.forEach((p, i) => {
+        const name = placeName(p, t)
         const marker = L.marker(p.point, {
           icon: label('<b>' + (i + 1) + '</b>', 'num-pin', 30),
-          title: p.name,
-          alt: p.name,
+          title: name,
+          alt: name,
           riseOnHover: true,
           zIndexOffset: 400,
         }).addTo(pinsLayer.current)
-        marker.on('add', () => marker.getElement()?.setAttribute('aria-label', p.name))
-        marker.bindTooltip(p.name, { direction: 'top', offset: [0, -13] })
+        marker.on('add', () => marker.getElement()?.setAttribute('aria-label', name))
+        marker.bindTooltip(esc(name), { direction: 'top', offset: [0, -13] })
         marker.on('click', () => select.current?.(p))
       })
     }
@@ -326,7 +431,46 @@ export function TravelMap({
   // Auto-fit only when the set of pins, anchor, radius, or mode changes (not on target click)
   useEffect(() => {
     fit.current?.()
-  }, [pinKey, anchorKey, radiusKm, flight, full, explore])
+    const m = map.current
+    if (!flight && m) {
+      const bounds = m.getBounds()
+      const center = m.getCenter()
+      const cPt = [center.lat, center.lng]
+      setWindowPlaces(
+        allPlaces
+          .filter((p) => p.id !== 4 && bounds.contains(p.point))
+          .sort((a, b) => km(cPt, a.point) - km(cPt, b.point)),
+      )
+    }
+  }, [pinKey, anchorKey, radiusKm, flight, full, explore, customCount])
+
+  // Render extra saved-place pins in the current window when browsing window locations
+  useEffect(() => {
+    const layer = extraLayer.current
+    if (!layer) return
+    layer.clearLayers()
+    if (!canBrowseWindow || !showWindowPlaces) return
+    const activeIds = new Set(pins.map((p) => String(p.id)))
+    windowPlaces.forEach((p) => {
+      if (activeIds.has(String(p.id))) return
+      const name = placeName(p, t)
+      const isPicked = pickedPlace && String(pickedPlace.id) === String(p.id)
+      const color = isPicked ? red : kindColors[p.kind] || '#2c64a0'
+      const marker = L.marker(p.point, {
+        icon: label(
+          '<b style="background:' + color + '"></b>',
+          'window-pin' + (isPicked ? ' picked' : ''),
+          isPicked ? 20 : 14,
+        ),
+        title: name,
+        alt: name,
+        riseOnHover: true,
+        zIndexOffset: isPicked ? 650 : 280,
+      }).addTo(layer)
+      marker.bindTooltip(esc(name), { direction: 'top', offset: [0, -8] })
+      marker.on('click', () => setPickedPlace(p))
+    })
+  }, [canBrowseWindow, showWindowPlaces, windowPlaces, pinKey, pickedPlace, lang])
 
   // Draw active anchor -> target route + optional live OSRM street path
   useEffect(() => {
@@ -459,49 +603,195 @@ export function TravelMap({
   }, [anchorKey, targetKey, flight, lang])
 
   const total = pins.slice(1).reduce((acc, p, i) => acc + km(pins[i].point, p.point), 0)
+  const todayPinIds = new Set(pins.map((p) => String(p.id)))
+  const swappableStops = dayStops.filter((s) => s.icon !== 'flight' && s.icon !== 'todo')
   return (
-    <div className={'map-shell ' + (flight ? 'flight ' : '') + (full ? 'full' : '')}>
-      <div className="canvas" ref={div} aria-label={t('Interactive map|互動地圖')} />
-      <div className="map-title">
-        <MapIcon size={17} />
-        {t(
-          title ||
-            (anchor
-              ? 'Nearby & routes|附近地點同路線'
-              : explore
-                ? 'Places map|地點地圖'
-                : flight
-                  ? 'Flight route|航班路線'
-                  : 'Day route|當日路線'),
+    <div className="map-wrap">
+      <div className={'map-shell ' + (flight ? 'flight ' : '') + (full ? 'full' : '')}>
+        <div className="canvas" ref={div} aria-label={t('Interactive map|互動地圖')} />
+        <div className="map-title">
+          <MapIcon size={17} />
+          {t(
+            title ||
+              (anchor
+                ? 'Nearby & routes|附近地點同路線'
+                : explore
+                  ? 'Places map|地點地圖'
+                  : flight
+                    ? 'Flight route|航班路線'
+                    : 'Day route|當日路線'),
+          )}
+        </div>
+        {canBrowseWindow && (
+          <button
+            type="button"
+            className={'map-window-btn' + (showWindowPlaces ? ' active' : '')}
+            onClick={() => {
+              setShowWindowPlaces((v) => !v)
+              setPickedPlace(null)
+            }}
+          >
+            <MapPin size={15} />
+            {t(
+              `In view (${windowPlaces.length})|視野內地點 (${windowPlaces.length})`,
+            )}
+          </button>
+        )}
+        {expand && (
+          <button className="expand" onClick={expand} aria-label={t('Expand map|放大地圖')}>
+            <Maximize2 size={18} />
+          </button>
+        )}
+        <div className="map-buttons">
+          <button onClick={() => fit.current?.()} aria-label={t('Fit all pins|顯示全部地點')}>
+            <LocateFixed />
+          </button>
+          <button onClick={() => map.current?.zoomIn()} aria-label={t('Zoom in|放大')}>
+            <Plus />
+          </button>
+          <button onClick={() => map.current?.zoomOut()} aria-label={t('Zoom out|縮小')}>
+            <Minus />
+          </button>
+        </div>
+        {failed && <small className="offline">{t('Offline · pins only|離線 · 只顯示座標')}</small>}
+        {hoveredLeg && (
+          <div className="map-leg-banner" role="status">
+            <strong>
+              {placeName(hoveredLeg.from, t)} → {placeName(hoveredLeg.to, t)}
+            </strong>
+            <span>
+              <Route size={15} />
+              {legTravelText(hoveredLeg, t)}
+            </span>
+          </div>
+        )}
+        {!hoveredLeg && flight && (
+          <div className="map-meta">
+            <Plane size={16} />
+            {distance(total)} · {pins.length === 3 ? '4h 45m' : '5h 20m'}
+          </div>
+        )}
+        {!hoveredLeg && !flight && !full && !explore && !anchor && !canBrowseWindow && (
+          <div className="map-meta">
+            <Route size={16} />
+            {pins.length} {t('locations|個地點')}
+          </div>
         )}
       </div>
-      {expand && (
-        <button className="expand" onClick={expand} aria-label={t('Expand map|放大地圖')}>
-          <Maximize2 size={18} />
-        </button>
-      )}
-      <div className="map-buttons">
-        <button onClick={() => fit.current?.()} aria-label={t('Fit all pins|顯示全部地點')}>
-          <LocateFixed />
-        </button>
-        <button onClick={() => map.current?.zoomIn()} aria-label={t('Zoom in|放大')}>
-          <Plus />
-        </button>
-        <button onClick={() => map.current?.zoomOut()} aria-label={t('Zoom out|縮小')}>
-          <Minus />
-        </button>
-      </div>
-      {failed && <small className="offline">{t('Offline · pins only|離線 · 只顯示座標')}</small>}
-      {flight && (
-        <div className="map-meta">
-          <Plane size={16} />
-          {distance(total)} · {pins.length === 3 ? '4h 45m' : '5h 20m'}
-        </div>
-      )}
-      {!flight && !full && !explore && !anchor && (
-        <div className="map-meta">
-          <Route size={16} />
-          {pins.length} {t('locations|個地點')}
+      {canBrowseWindow && showWindowPlaces && (
+        <div
+          ref={panelRef}
+          className="map-window-panel"
+          role="region"
+          aria-label={t('Locations in map view|地圖視野內地點')}
+        >
+          <div className="map-window-head">
+            {pickedPlace ? (
+              <button
+                type="button"
+                className="map-win-back"
+                onClick={() => setPickedPlace(null)}
+                aria-label={t('Back to list|返回名單')}
+              >
+                <ChevronLeft size={16} />
+              </button>
+            ) : null}
+            <strong>
+              {pickedPlace
+                ? placeName(pickedPlace, t)
+                : t(
+                    `Locations in view (${windowPlaces.length})|視野內全部地點 (${windowPlaces.length})`,
+                  )}
+            </strong>
+            <button
+              type="button"
+              className="map-win-close"
+              onClick={() => {
+                setShowWindowPlaces(false)
+                setPickedPlace(null)
+              }}
+              aria-label={t('Close|關閉')}
+            >
+              <X size={16} />
+            </button>
+          </div>
+          {pickedPlace ? (
+            <div className="map-window-swap">
+              <p className="map-win-sub">
+                {placeArea(pickedPlace, t)} · {t(kindNames[pickedPlace.kind])}
+                {pickedPlace.rating ? ' · ★ ' + pickedPlace.rating.toFixed(1) : ''}
+              </p>
+              <div className="map-win-label">
+                <ArrowLeftRight size={14} />
+                {t('Pick a stop to replace with this place:|揀選要替換嘅今日行程：')}
+              </div>
+              <div className="map-window-list">
+                {swappableStops.map((s) => (
+                  <button
+                    key={s.id}
+                    type="button"
+                    className="map-win-row"
+                    onClick={() => {
+                      onSwapStop(s.id, pickedPlace)
+                      setPickedPlace(null)
+                      setShowWindowPlaces(false)
+                    }}
+                  >
+                    <span className="map-win-time">{s.time}</span>
+                    <div>
+                      <b>{t(s.title)}</b>
+                      <small>{placeName(places[s.place], t)}</small>
+                    </div>
+                    <ArrowLeftRight size={15} className="map-win-act" />
+                  </button>
+                ))}
+              </div>
+              <button
+                type="button"
+                className="map-win-detail"
+                onClick={() => select.current?.(pickedPlace)}
+              >
+                <Info size={14} />
+                {t('View place details|查看地點詳情')}
+              </button>
+            </div>
+          ) : (
+            <div className="map-window-list">
+              {windowPlaces.length ? (
+                windowPlaces.map((p) => {
+                  const inToday = todayPinIds.has(String(p.id))
+                  return (
+                    <button
+                      key={p.id}
+                      type="button"
+                      className="map-win-row"
+                      onClick={() => setPickedPlace(p)}
+                    >
+                      <span
+                        className="kind-dot"
+                        style={{ background: kindColors[p.kind] || '#2c64a0' }}
+                      />
+                      <div>
+                        <b>
+                          {placeName(p, t)}
+                          {inToday && <em className="map-win-tag">{t('Today|今日')}</em>}
+                        </b>
+                        <small>
+                          {placeArea(p, t)} · {t(kindNames[p.kind])}
+                          {p.rating ? ' · ★ ' + p.rating.toFixed(1) : ''}
+                        </small>
+                      </div>
+                      <ArrowLeftRight size={14} className="map-win-act" />
+                    </button>
+                  )
+                })
+              ) : (
+                <p className="map-win-empty">
+                  {t('Zoom out to see saved places.|縮細地圖以顯示附近儲存地點。')}
+                </p>
+              )}
+            </div>
+          )}
         </div>
       )}
     </div>

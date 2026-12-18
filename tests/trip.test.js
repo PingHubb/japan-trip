@@ -1,7 +1,19 @@
 import { test } from 'node:test'
 import assert from 'node:assert/strict'
 import { buildDays, choices } from '../src/days.js'
-import { places, allPlaces, km, pinLink, estimateTravel, nearbyPlaces, defaultRadiusFor } from '../src/places.js'
+import {
+  places,
+  allPlaces,
+  zhNames,
+  placeName,
+  parseGoogleMapsInput,
+  syncCustomPlaces,
+  km,
+  pinLink,
+  estimateTravel,
+  nearbyPlaces,
+  defaultRadiusFor,
+} from '../src/places.js'
 import packing from '../src/packing.json' with { type: 'json' }
 
 test('every plan combination preserves fixed connections and chronological order', () => {
@@ -60,4 +72,83 @@ test('nearbyPlaces sorts saved places by distance from Akihabara and estimates t
   assert.equal(defaultRadiusFor(akiba.point, akiba.id), 3)
   const hidden = nearbyPlaces(akiba.point, { excludeId: akiba.id, hideIds: ['owl', 'ocha'] })
   assert.ok(!hidden.some((p) => p.id === 'owl' || p.id === 'ocha'))
+})
+
+test('swappable stops expose their plan choice key for inline switching', () => {
+  const defaultDays = buildDays({}, {})
+  assert.equal(defaultDays[1].find((s) => s.place === 'cap')?.choice, 'tokyo')
+  assert.equal(defaultDays[1].find((s) => s.place === 23)?.choice, 'dinner')
+  assert.equal(defaultDays[2].find((s) => s.place === 'gyu')?.choice, 'bbq')
+  assert.equal(defaultDays[6].find((s) => s.place === 'ski')?.choice, 'xmas')
+  assert.equal(defaultDays[8].find((s) => s.time === '16:30')?.choice, 'train')
+
+  const altDays = buildDays({ tokyo: 1, dinner: 1, bbq: 1, xmas: 1, train: 1 }, {})
+  assert.equal(altDays[1].find((s) => s.place === 'owl')?.choice, 'tokyo')
+  assert.equal(altDays[1].find((s) => s.place === 8)?.choice, 'dinner')
+  assert.equal(altDays[2].find((s) => s.place === 'toraji')?.choice, 'bbq')
+  assert.equal(altDays[6].find((s) => s.place === 'ski')?.choice, 'xmas')
+  assert.equal(altDays[8].find((s) => s.time === '17:20')?.choice, 'train')
+})
+
+test('animal café on Dec 20 can be swapped independently without flipping day order', () => {
+  for (const cafe of ['cap', 'owl', 'oshi', 'asak']) {
+    const indoor = buildDays({ tokyo: 0, cafe }, {})
+    const cafeStop = indoor[1].find((s) => s.cafeStop)
+    assert.equal(cafeStop?.place, cafe)
+    assert.equal(cafeStop?.time, '15:00')
+    assert.ok(indoor[1].some((s) => s.place === 9))
+    assert.equal(indoor[1].find((s) => s.choice === 'dinner')?.from, cafe)
+
+    const owlOrder = buildDays({ tokyo: 1, cafe }, {})
+    const altCafeStop = owlOrder[1].find((s) => s.cafeStop)
+    assert.equal(altCafeStop?.place, cafe)
+    assert.equal(altCafeStop?.time, '13:00')
+    assert.ok(owlOrder[1].some((s) => s.place === 28))
+    assert.equal(owlOrder[1].find((s) => s.place === 'ocha')?.from, cafe)
+  }
+})
+
+test('every place has a Traditional Chinese name for map tooltips and labels', () => {
+  const zhT = (text = '') => text.split('|')[1] || text.split('|')[0]
+  for (const p of allPlaces) {
+    assert.ok(zhNames[p.id], `missing zhNames entry for place ${p.id}`)
+    assert.equal(placeName(p, zhT), zhNames[p.id])
+  }
+})
+
+test('swapping a stop replaces its place and updates the following leg origin', () => {
+  const base = buildDays({}, {})
+  const lunch = base[1].find((s) => s.place === 20)
+  const swapped = buildDays({}, {}, { 1: { [lunch.id]: 31 } })
+  const replaced = swapped[1].find((s) => s.id === lunch.id)
+  assert.equal(replaced.place, 31)
+  assert.equal(replaced.swapped, true)
+  assert.equal(replaced.icon, 'food')
+  const nextStop = swapped[1][swapped[1].indexOf(replaced) + 1]
+  assert.equal(nextStop.from, 31)
+})
+
+test('parseGoogleMapsInput parses URLs and coordinates, and syncCustomPlaces registers/removes them', () => {
+  const fromFullUrl = parseGoogleMapsInput(
+    'https://www.google.com/maps/place/Ichiran+Shinjuku/@35.6905,139.7012,17z/data=!3m1!4b1!4m6!3m5!1s0x0!8m2!3d35.69092!4d139.70201',
+  )
+  assert.deepEqual(fromFullUrl.point, [35.69092, 139.70201])
+  assert.equal(fromFullUrl.name, 'Ichiran Shinjuku')
+  assert.equal(fromFullUrl.shortLink, false)
+
+  const fromCoords = parseGoogleMapsInput('35.6895, 139.6917')
+  assert.deepEqual(fromCoords.point, [35.6895, 139.6917])
+
+  const fromShort = parseGoogleMapsInput('https://maps.app.goo.gl/abc123')
+  assert.equal(fromShort.point, null)
+  assert.equal(fromShort.shortLink, true)
+
+  const beforeLen = allPlaces.length
+  syncCustomPlaces([{ id: 'custom-test-1', name: 'Test Spot', area: '新宿', kind: 'food', point: [35.69, 139.7] }])
+  assert.equal(allPlaces.length, beforeLen + 1)
+  assert.equal(places['custom-test-1']?.customPlace, true)
+
+  syncCustomPlaces([])
+  assert.equal(allPlaces.length, beforeLen)
+  assert.equal(places['custom-test-1'], undefined)
 })
