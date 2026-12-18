@@ -999,6 +999,10 @@ function Modal({ data, nested }) {
               days={days}
               notes={notes}
               weather={weather}
+              cafeNotes={cafeNotes}
+              essentials={essentialItems}
+              expenses={expenses}
+              statuses={statuses}
               dateForDay={(idx) => dateLabel(idx, t)}
               titleForDay={(idx) => t(titles[idx])}
               t={t}
@@ -1765,6 +1769,28 @@ function Share() {
     </>
   )
 }
+const essentialItems = [
+  [
+    'Before leaving|出發前',
+    'Install Ping’s eSIM and leave roaming off until Japan. Pack Hung’s SIM and APN sheet. Check the AEON HK offer registration. Remember the razor, nail clippers and cotton buds.|平裝好 eSIM，到日本先開漫遊。Hung 帶 SIM 同 APN 紙。查 AEON HK 優惠登記。記得剃鬚用品、指甲鉗、棉花棒。',
+  ],
+  [
+    'Tickets & documents|票券同證件',
+    'Keep the original ZIP on both phones. Folder 02 contains the two immigration QRs and four lift vouchers. Folder 01 holds booking confirmations. No document or confirmation number is stored on this site.|兩部機存低原本 ZIP。02 有兩人入境 QR 同四張雪票，01 有各項預訂確認。網站冇存文件或訂位編號。',
+  ],
+  [
+    'Ordering together|一齊點餐',
+    'Hung avoids beef. Show this to ask about beef and beef stock.|Hung 唔食牛，可以俾店員睇下面句子，確認牛肉同牛湯底。',
+  ],
+  [
+    'Baggage|行李',
+    'Outward · 23 kg checked + 7 kg cabin each. Return · 20 kg checked each, personal item only in the cabin.|去程每人 23 kg 寄艙加 7 kg 手提，回程每人寄艙 20 kg，機艙只包隨身物品。',
+  ],
+  [
+    'When plans change|行程有變',
+    'All three flights are registered for MSIG Easy Lounge. If a delay reaches 60 minutes, check the pass notification and policy. Reconfirm all train times and unbooked prices.|三班機已登記 MSIG Easy Lounge。延誤 60 分鐘查通知同條款。火車時間同未訂價錢要再確認。',
+  ],
+]
 function Essentials() {
   const { t, changeTab } = useTrip()
   return (
@@ -1775,28 +1801,7 @@ function Essentials() {
           'Dec 19–27, 2026 · Land in Hong Kong on Dec 28 at 04:15.|2026 年 12 月 19–27 日，28 號 04:15 返抵香港。',
         )}
       </p>
-      {[
-        [
-          'Before leaving|出發前',
-          'Install Ping’s eSIM and leave roaming off until Japan. Pack Hung’s SIM and APN sheet. Check the AEON HK offer registration. Remember the razor, nail clippers and cotton buds.|平裝好 eSIM，到日本先開漫遊。Hung 帶 SIM 同 APN 紙。查 AEON HK 優惠登記。記得剃鬚用品、指甲鉗、棉花棒。',
-        ],
-        [
-          'Tickets & documents|票券同證件',
-          'Keep the original ZIP on both phones. Folder 02 contains the two immigration QRs and four lift vouchers. Folder 01 holds booking confirmations. No document or confirmation number is stored on this site.|兩部機存低原本 ZIP。02 有兩人入境 QR 同四張雪票，01 有各項預訂確認。網站冇存文件或訂位編號。',
-        ],
-        [
-          'Ordering together|一齊點餐',
-          'Hung avoids beef. Show this to ask about beef and beef stock.|Hung 唔食牛，可以俾店員睇下面句子，確認牛肉同牛湯底。',
-        ],
-        [
-          'Baggage|行李',
-          'Outward · 23 kg checked + 7 kg cabin each. Return · 20 kg checked each, personal item only in the cabin.|去程每人 23 kg 寄艙加 7 kg 手提，回程每人寄艙 20 kg，機艙只包隨身物品。',
-        ],
-        [
-          'When plans change|行程有變',
-          'All three flights are registered for MSIG Easy Lounge. If a delay reaches 60 minutes, check the pass notification and policy. Reconfirm all train times and unbooked prices.|三班機已登記 MSIG Easy Lounge。延誤 60 分鐘查通知同條款。火車時間同未訂價錢要再確認。',
-        ],
-      ].map(([a, b], i) => (
+      {essentialItems.map(([a, b], i) => (
         <section className="essential" key={a}>
           <h3>{t(a)}</h3>
           <p>{t(b)}</p>

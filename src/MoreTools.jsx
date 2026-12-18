@@ -18,9 +18,10 @@ import {
   Sparkles,
   ExternalLink,
   Check,
+  Download,
 } from 'lucide-react'
-import { places, placeName, nearbyPlaces } from './places'
-import { hotelForDay } from './TripTools'
+import { places, allPlaces, placeName, placeArea, nearbyPlaces } from './places'
+import { hotels, hotelForDay } from './TripTools'
 import { buildGeminiPrompt } from './sync'
 
 const WEATHER_CITIES = [
@@ -597,8 +598,21 @@ export function QuickNearbyBar({ t }) {
   )
 }
 
-export function AskGeminiModal({ d, days, notes, weather, dateForDay, titleForDay, t, notify }) {
-  const [includeFullTrip, setIncludeFullTrip] = useState(false)
+export function AskGeminiModal({
+  d,
+  days,
+  notes,
+  weather,
+  cafeNotes,
+  essentials,
+  expenses,
+  statuses,
+  dateForDay,
+  titleForDay,
+  t,
+  notify,
+}) {
+  const [includeFullTrip, setIncludeFullTrip] = useState(true)
   const [question, setQuestion] = useState('')
   const [copied, setCopied] = useState(false)
 
@@ -610,7 +624,7 @@ export function AskGeminiModal({ d, days, notes, weather, dateForDay, titleForDa
   const anchor = places[hotel.id] || places[30]
   const nearbyNames = nearbyPlaces(anchor.point, { maxKm: 10 })
     .filter((p) => p.kind === 'food' || p.kind === 'cafe')
-    .slice(0, 10)
+    .slice(0, 12)
     .map((p) => placeName(p, t))
 
   const promptText = buildGeminiPrompt({
@@ -618,6 +632,11 @@ export function AskGeminiModal({ d, days, notes, weather, dateForDay, titleForDa
     days,
     notes,
     hotel,
+    allHotels: hotels,
+    allPlacesList: allPlaces.filter((p) => p.id !== 4),
+    cafeNotes,
+    essentials,
+    expenses,
     weatherText,
     nearbyNames,
     includeFullTrip,
@@ -625,8 +644,34 @@ export function AskGeminiModal({ d, days, notes, weather, dateForDay, titleForDa
     dateForDay,
     titleForDay,
     placeLabel: (id) => placeName(places[id], t),
+    placeAreaLabel: (p) => placeArea(p, t),
+    statusLabel: (st) => t(statuses?.[st] || st),
     t,
   })
+
+  const fullDocText = includeFullTrip
+    ? promptText
+    : buildGeminiPrompt({
+        d,
+        days,
+        notes,
+        hotel,
+        allHotels: hotels,
+        allPlacesList: allPlaces.filter((p) => p.id !== 4),
+        cafeNotes,
+        essentials,
+        expenses,
+        weatherText,
+        nearbyNames,
+        includeFullTrip: true,
+        question: '',
+        dateForDay,
+        titleForDay,
+        placeLabel: (id) => placeName(places[id], t),
+        placeAreaLabel: (p) => placeArea(p, t),
+        statusLabel: (st) => t(statuses?.[st] || st),
+        t,
+      })
 
   const quickQuestions = [
     '今日行程路線同時間會唔會太趕？點搭車最順？',
@@ -642,8 +687,8 @@ export function AskGeminiModal({ d, days, notes, weather, dateForDay, titleForDa
       setTimeout(() => setCopied(false), 2400)
       notify(
         openGemini
-          ? 'Copied! Paste into Gemini|已複製行程！喺 Gemini 貼上就問得'
-          : 'Trip prompt copied! Paste in Gemini App|已複製！直接去 Gemini App 貼上即可',
+          ? 'Full trip copied! Paste into Gemini|已複製完整行程！喺 Gemini 貼上就問得'
+          : 'Copied! Paste into Gemini App|已複製！直接去 Gemini App 貼上即可',
       )
     } catch {
       notify('Select and copy the preview text below|請展開下方預覽手動複製')
@@ -653,11 +698,24 @@ export function AskGeminiModal({ d, days, notes, weather, dateForDay, titleForDa
     }
   }
 
+  function downloadMarkdown() {
+    const blob = new Blob([fullDocText], { type: 'text/markdown;charset=utf-8' })
+    const url = URL.createObjectURL(blob)
+    const a = document.createElement('a')
+    a.href = url
+    a.download = 'japan-trip-full-guide.md'
+    document.body.appendChild(a)
+    a.click()
+    a.remove()
+    setTimeout(() => URL.revokeObjectURL(url), 1000)
+    notify('Downloaded japan-trip-full-guide.md|已下載完整行程知識檔（可上傳去 Gemini Gem）')
+  }
+
   return (
     <div className="tool-card">
       <p className="fine tool-intro">
         {t(
-          'No API key needed. Copies your live itinerary (including café/stop swaps, Hung’s no-beef rule, hotel, weather & nearby spots) so Gemini knows everything instantly.|唔使 API Key！會自動打包你最新改好嘅行程、Hung 唔食牛要求、酒店、天氣同附近名單，貼入 Gemini 就即刻識答。',
+          'Packs 100% of your trip facts—every stop’s details (flights, seats, trains, ski rules), all 70+ places, hotels, café notes, essentials & your live edits—cleanly for Gemini without code noise.|會將網站入面 100% 全部旅遊資料（9 日完整詳情、航班座位、車次、滑雪規則、全部 70+ 地點備註、三間酒店、旅遊須知＋你啱啱改過嘅行程）一次過打包，比讀 GitHub 程式碼更乾淨準確！',
         )}
       </p>
 
@@ -665,18 +723,18 @@ export function AskGeminiModal({ d, days, notes, weather, dateForDay, titleForDa
         <button
           type="button"
           className="btn"
-          aria-pressed={!includeFullTrip}
-          onClick={() => setIncludeFullTrip(false)}
+          aria-pressed={includeFullTrip}
+          onClick={() => setIncludeFullTrip(true)}
         >
-          {t(`Day ${d + 1} only|只帶今日（第 ${d + 1} 日）`)}
+          {t('100% Full trip (recommended)|完整全部資料 100%（推薦）')}
         </button>
         <button
           type="button"
           className="btn"
-          aria-pressed={includeFullTrip}
-          onClick={() => setIncludeFullTrip(true)}
+          aria-pressed={!includeFullTrip}
+          onClick={() => setIncludeFullTrip(false)}
         >
-          {t('Full 9-day trip|帶晒全部 9 日')}
+          {t(`Day ${d + 1} only|只帶今日（第 ${d + 1} 日）`)}
         </button>
       </div>
 
@@ -707,7 +765,7 @@ export function AskGeminiModal({ d, days, notes, weather, dateForDay, titleForDa
       <div className="link-set">
         <button type="button" className="action" onClick={() => copyPrompt(true)}>
           <Sparkles size={17} />
-          {t('Copy & open Gemini|複製行程並打開 Gemini')}
+          {t('Copy & open Gemini|複製完整資料並打開 Gemini')}
           <ExternalLink size={15} />
         </button>
         <button type="button" className="btn wide" onClick={() => copyPrompt(false)}>
@@ -718,10 +776,18 @@ export function AskGeminiModal({ d, days, notes, weather, dateForDay, titleForDa
               : 'Copy only (for iPhone Gemini App)|淨係複製（貼入 iPhone Gemini App）',
           )}
         </button>
+        <button type="button" className="btn wide" onClick={downloadMarkdown}>
+          <Download size={16} />
+          {t('Download .md file (for Gemini Gem)|下載完整 .md 知識檔（上傳做 Gemini Gem）')}
+        </button>
       </div>
 
       <details className="gemini-preview">
-        <summary>{t('Preview what Gemini will receive|預覽會傳畀 Gemini 嘅行程內容')}</summary>
+        <summary>
+          {t(
+            `Preview prompt (${promptText.length.toLocaleString('en-US')} chars)|預覽傳畀 Gemini 嘅內容（${promptText.length.toLocaleString('en-US')} 字）`,
+          )}
+        </summary>
         <textarea readOnly rows="8" value={promptText} />
       </details>
     </div>

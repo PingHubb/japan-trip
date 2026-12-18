@@ -200,18 +200,24 @@ test('buildGeminiPrompt includes live day stops, no-beef rule, hotel, nearby spo
   assert.ok(dayPrompt.includes('秋葉原貓頭鷹'))
   assert.ok(dayPrompt.includes('記得拎退稅 QR'))
   assert.ok(dayPrompt.includes('今晚食咩好？'))
-  assert.ok(!dayPrompt.includes('【第 5 日'))
+  assert.ok(!dayPrompt.includes('### 第 5 日'))
 
   const fullPrompt = buildGeminiPrompt({
     d: 1,
     days,
+    allHotels: [{ zhName: '上野燦路都星辰酒店', jpName: 'ホテルサンルートステラ上野', jpAddr: '〒110-0005', note: 'note|備註' }],
+    allPlacesList: allPlaces.filter((p) => p.id !== 4),
+    essentials: [['Baggage|行李', '23 kg|23 kg 寄艙']],
     includeFullTrip: true,
     dateForDay: (i) => `12月${19 + i}日`,
     titleForDay: () => '行程',
     placeLabel: (id) => placeName(places[id], zhT),
     t: zhT,
   })
-  assert.ok(fullPrompt.includes('【第 1 日'))
-  assert.ok(fullPrompt.includes('【第 5 日'))
-  assert.ok(fullPrompt.includes('【第 9 日'))
+  assert.ok(fullPrompt.includes('### 第 1 日'))
+  assert.ok(fullPrompt.includes('### 第 5 日'))
+  assert.ok(fullPrompt.includes('### 第 9 日'))
+  assert.ok(fullPrompt.includes('23 kg 寄艙'))
+  assert.ok(fullPrompt.includes('The Commons 餐酒館'))
+  assert.ok(fullPrompt.includes('EVA Air BR852'))
 })
