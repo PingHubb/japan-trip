@@ -358,7 +358,7 @@ add(
   'cap',
   'CAPPINESS Shinjuku',
   'Takadanobaba',
-  'cafe',
+  'animal',
   35.712,
   139.695,
   'CAPPINESS 4-40-12 Takadanobaba Tokyo',
@@ -369,7 +369,7 @@ add(
   'oshi',
   'CAPPINESS Oshiage',
   'Oshiage',
-  'cafe',
+  'animal',
   35.7135,
   139.8103,
   'CAPPINESS Oshiage 3-43-10 Mukojima',
@@ -380,7 +380,7 @@ add(
   'asak',
   'cafe capyba ASAKUSA',
   'Asakusa',
-  'cafe',
+  'animal',
   35.718,
   139.791,
   'cafe capyba Asakusa 1-1-4 Senzoku',
@@ -391,7 +391,7 @@ add(
   'owl',
   'Akiba Fukurou',
   'Akihabara',
-  'cafe',
+  'animal',
   35.7028,
   139.7754,
   'Akiba Fukurou 67 Kanda Neribeicho',
@@ -824,6 +824,7 @@ export function placeArea(p, t) {
 export const kindNames = {
   food: 'Food|美食',
   cafe: 'Cafés|咖啡甜點',
+  animal: 'Animal cafés|動物咖啡店',
   shop: 'Shopping|購物',
   visit: 'Sights|景點',
   stay: 'Stays|住宿',
@@ -845,7 +846,7 @@ export const artFor = (p) =>
               ? 2
               : [4, 6, 11, 12, 32, 'toraji', 'gyu', 'tori'].includes(p.id)
                 ? 3
-                : { food: 4, cafe: 7, shop: 7, stay: 9, transit: 8, visit: 2 }[p.kind]
+                : { food: 4, cafe: 7, animal: 6, shop: 7, stay: 9, transit: 8, visit: 2 }[p.kind]
 export const pinLink = (p) =>
   p.cid
     ? 'https://www.google.com/maps?cid=' + p.cid
@@ -887,6 +888,7 @@ export const shortDistance = (d) =>
 export const kindColors = {
   food: '#c86a17',
   cafe: '#a84b6c',
+  animal: '#c84b85',
   shop: '#d9483b',
   visit: '#1f7a64',
   stay: '#7252a3',

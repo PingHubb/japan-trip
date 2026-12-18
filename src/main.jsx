@@ -53,6 +53,7 @@ import {
   CloudSun,
   Sparkles,
   PhoneCall,
+  PawPrint,
 } from 'lucide-react'
 import { TravelMap, dayPins } from './Map'
 import {
@@ -109,6 +110,7 @@ const icons = {
   stay: BedDouble,
   food: Utensils,
   cafe: Coffee,
+  animal: PawPrint,
   shop: ShoppingBag,
   bag: Luggage,
   ski: MountainSnow,
@@ -160,6 +162,7 @@ const artMeta = {
   stay: [BedDouble, 'Stay|住宿'],
   food: [Utensils, 'Food|美食'],
   cafe: [Coffee, 'Café|咖啡'],
+  animal: [PawPrint, 'Animal|動物'],
   shop: [ShoppingBag, 'Shop|購物'],
   bag: [Luggage, 'Gear|裝備'],
   ski: [MountainSnow, 'Ski|滑雪'],

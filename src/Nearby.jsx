@@ -230,6 +230,7 @@ export function NearbyExplorer({ initialPlace, initialTarget, initialKind = 'all
     ['liked', 'Favorites|喜愛'],
     ['food', kindNames.food],
     ['cafe', kindNames.cafe],
+    ['animal', kindNames.animal],
     ['shop', kindNames.shop],
     ['visit', kindNames.visit],
   ]

@@ -427,6 +427,10 @@ h3 {
   --tint: #ffedd4;
   --symbol: #af6016;
 }
+.stop.animal {
+  --tint: #fde8f3;
+  --symbol: #b83373;
+}
 .stop.pin,
 .stop.ski,
 article.rail {
@@ -589,6 +593,10 @@ article.rail {
 .art-cafe {
   background: #fcebf2;
   color: #a83c63;
+}
+.art-animal {
+  background: #fde8f3;
+  color: #b83373;
 }
 .art-shop {
   background: #ffecea;

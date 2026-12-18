@@ -623,7 +623,7 @@ export function AskGeminiModal({
     : ''
   const anchor = places[hotel.id] || places[30]
   const nearbyNames = nearbyPlaces(anchor.point, { maxKm: 10 })
-    .filter((p) => p.kind === 'food' || p.kind === 'cafe')
+    .filter((p) => p.kind === 'food' || p.kind === 'cafe' || p.kind === 'animal')
     .slice(0, 12)
     .map((p) => placeName(p, t))
 

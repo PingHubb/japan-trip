@@ -863,6 +863,7 @@ export const homes = ['tko', 30, 30, 30, 38, 38, 38, 38, 'sho']
 const kindToIcon = {
   food: 'food',
   cafe: 'cafe',
+  animal: 'animal',
   shop: 'shop',
   stay: 'stay',
   transit: 'rail',
