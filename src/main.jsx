@@ -71,6 +71,7 @@ import {
   km,
   distance,
   estimateTravel,
+  travelAdvice,
   pinLink,
   directions,
   appleMapsDirections,
@@ -1226,21 +1227,36 @@ function StopDetail({ s, bookDay }) {
           })}
         </div>
       )}
-      {from && (
-        <div className="leg">
-          <b>
-            <Route />
-            {t(s.via)}
-          </b>
-          <p>
-            {placeName(from, t)} → {placeName(p, t)}
-          </p>
-          <small>
-            {distance(km(p.point, from.point))}{' '}
-            {t('straight line · check live times|直線距離 · 請查實際時間')}
-          </small>
-        </div>
-      )}
+      {from && (() => {
+        const genericVia = !s.via || /check live|即時路線/i.test(s.via)
+        const adv = travelAdvice(from, p)
+        return (
+          <div className="leg">
+            <b>
+              {adv?.bestMode === 'walking' ? <Footprints size={18} /> : <TrainFront size={18} />}
+              {genericVia && adv ? t(adv.headline) : t(s.via)}
+            </b>
+            <p>
+              {placeName(from, t)} → {placeName(p, t)}
+            </p>
+            {adv && (
+              <div className="travel-pills">
+                {adv.walkText && (
+                  <span>
+                    <Footprints size={13} />
+                    {t(adv.walkText)}
+                  </span>
+                )}
+                {adv.altText && <span>{t(adv.altText)}</span>}
+                <span>
+                  <Route size={13} />
+                  {distance(adv.d)}
+                </span>
+              </div>
+            )}
+          </div>
+        )
+      })()}
       <button className="place-link" onClick={() => open('place', { p })}>
         <MapPin />
         {placeName(p, t)}
@@ -1415,14 +1431,37 @@ function PlaceDetail({ p }) {
             ))}
           </select>
         </label>
-        {origin && (
-          <small>
-            {distance(km(p.point, origin.point))} {t('straight line|直線距離')} ·{' '}
-            {p.point.map((x) => x.toFixed(5)).join(', ')}
-          </small>
-        )}
+        {origin && (() => {
+          const adv = travelAdvice(origin, p)
+          if (!adv) return null
+          return (
+            <div className="travel-advice">
+              <strong className="travel-headline">
+                {adv.bestMode === 'walking' ? <Footprints size={17} /> : <TrainFront size={17} />}
+                {t(adv.headline)}
+              </strong>
+              <div className="travel-pills">
+                {adv.walkText && (
+                  <span>
+                    <Footprints size={13} />
+                    {t(adv.walkText)}
+                  </span>
+                )}
+                {adv.altText && <span>{t(adv.altText)}</span>}
+                <span>
+                  <Route size={13} />
+                  {distance(adv.d)}
+                </span>
+              </div>
+            </div>
+          )
+        })()}
       </div>
-      <LinkSet p={p} from={origin} mode={origin && km(p.point, origin.point) < 1.4 ? 'walking' : 'transit'} />
+      <LinkSet
+        p={p}
+        from={origin}
+        mode={origin ? travelAdvice(origin, p)?.bestMode || 'transit' : 'transit'}
+      />
       <NearbyPreview p={p} day={days[d]} hearts={hearts} t={t} open={open} />
       {matches.map(([i, s]) => (
         <button className="place-link" key={i + s.id} onClick={() => goTo(i, true)}>

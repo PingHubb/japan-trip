@@ -3701,3 +3701,35 @@ dialog.nearby {
 .row-book:hover {
   background: #fbd3e8;
 }
+
+/* Travel advice breakdown in PlaceDetail & StopDetail */
+.travel-advice {
+  margin-top: 10px;
+}
+.travel-headline {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  font-size: 15px;
+  font-weight: 740;
+  color: #163b5c;
+  margin-bottom: 8px;
+}
+.travel-pills {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  margin-top: 6px;
+}
+.travel-pills span {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  padding: 4px 9px;
+  border-radius: 999px;
+  background: rgba(255, 255, 255, 0.85);
+  border: 1px solid rgba(35, 72, 100, 0.14);
+  font-size: 12px;
+  font-weight: 640;
+  color: #234864;
+}

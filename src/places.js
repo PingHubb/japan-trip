@@ -1005,11 +1005,13 @@ export const kindColors = {
 export function estimateTravel(d) {
   const walkMin = Math.max(1, Math.round(((d * 1.28) / 4.5) * 60))
   const transitMin = Math.max(5, Math.round(d * 2.3 + 7))
+  const driveMin = Math.max(4, Math.round(d * 2.1 + 5))
   const preferWalk = d <= 1.5
   const local = d <= 30
   return {
     walkMin,
     transitMin,
+    driveMin,
     preferWalk,
     local,
     mode: preferWalk ? 'walking' : 'transit',
@@ -1018,6 +1020,146 @@ export function estimateTravel(d) {
       : local
         ? `~${transitMin} min transit|搭車約 ${transitMin} 分鐘`
         : `${distance(d)} away|相距 ${distance(d)}`,
+  }
+}
+
+const yamanoteAreas = new Set([
+  'Ueno',
+  'Akihabara',
+  'Ikebukuro',
+  'Takadanobaba',
+  'Shinjuku',
+  'Harajuku',
+  'Shibuya',
+  'Ebisu',
+  'Tokyo Station',
+  'Shimbashi',
+  'Hamamatsucho',
+  'Otsuka pin',
+  'Yoyogi',
+])
+const hakubaAreas = new Set(['Tsugaike', 'Hakuba', 'Happo', 'Echoland', 'Wadano'])
+
+export function travelAdvice(from, to) {
+  if (!from || !to) return null
+  const d = km(from.point, to.point)
+  const est = estimateTravel(d)
+  const a = from.area || ''
+  const b = to.area || ''
+  const pair = [a, b]
+  const has = (x) => pair.includes(x)
+
+  if (d <= 0.12) {
+    return {
+      ...est,
+      d,
+      bestMode: 'walking',
+      headline: 'Right nearby (~1–2 min walk)|就喺隔離（步行約 1–2 分鐘）',
+      method: 'Walk|步行',
+      walkText: '1–2 min walk|步行 1–2 分鐘',
+      altText: '',
+    }
+  }
+
+  if (hakubaAreas.has(a) && hakubaAreas.has(b)) {
+    if (d <= 1.5) {
+      const snowWalk = est.walkMin + 4
+      return {
+        ...est,
+        d,
+        bestMode: 'walking',
+        headline: `Best: Walk (~${est.walkMin}–${snowWalk} min in snow)|建議步行（雪地約 ${est.walkMin}–${snowWalk} 分鐘）`,
+        method: 'Walk|步行',
+        walkText: `Walk ~${est.walkMin}–${snowWalk} min|步行約 ${est.walkMin}–${snowWalk} 分鐘`,
+        altText: '',
+      }
+    }
+    return {
+      ...est,
+      d,
+      bestMode: 'driving',
+      headline: `Best: Valley shuttle or taxi (~${est.driveMin} min)|建議搭白馬接駁巴士或的士（約 ${est.driveMin} 分鐘）`,
+      method: 'Shuttle / Taxi|接駁巴士／的士',
+      walkText: `Walk ~${est.walkMin} min (far in snow)|步行約 ${est.walkMin} 分鐘（雪地太遠）`,
+      altText: `Taxi ~${est.driveMin} min|的士／巴士約 ${est.driveMin} 分鐘`,
+    }
+  }
+
+  if (a === 'Matsumoto' && b === 'Matsumoto') {
+    if (d <= 1.8) {
+      return {
+        ...est,
+        d,
+        bestMode: 'walking',
+        headline: `Best: Walk (~${est.walkMin} min)|建議步行（約 ${est.walkMin} 分鐘）`,
+        method: 'Walk|步行',
+        walkText: `Walk ~${est.walkMin} min|步行約 ${est.walkMin} 分鐘`,
+        altText: d > 0.9 ? `Taxi ~${est.driveMin} min|的士約 ${est.driveMin} 分鐘` : '',
+      }
+    }
+    return {
+      ...est,
+      d,
+      bestMode: 'driving',
+      headline: `Best: Hotel shuttle or taxi (~${est.driveMin} min)|建議搭酒店接駁車或的士（約 ${est.driveMin} 分鐘）`,
+      method: 'Shuttle / Taxi|接駁車／的士',
+      walkText: `Walk ~${est.walkMin} min|步行約 ${est.walkMin} 分鐘`,
+      altText: `Taxi ~${est.driveMin} min|車程約 ${est.driveMin} 分鐘`,
+    }
+  }
+
+  if (d > 30) {
+    return {
+      ...est,
+      d,
+      bestMode: 'transit',
+      headline: `Intercity train (JR Azusa / Shinkansen · ${distance(d)})|跨地區行程：建議搭 JR 特急／新幹線（相距 ${distance(d)}）`,
+      method: 'JR Limited Express|JR 特急列車',
+      walkText: '',
+      altText: 'Check live JR timetable|請查 JR 實際班次',
+    }
+  }
+
+  if (d <= 1.3) {
+    return {
+      ...est,
+      d,
+      bestMode: 'walking',
+      headline: `Best: Walk (~${est.walkMin} min)|建議步行（約 ${est.walkMin} 分鐘）`,
+      method: 'Walk|步行',
+      walkText: `Walk ~${est.walkMin} min|步行約 ${est.walkMin} 分鐘`,
+      altText: d >= 0.8 ? `Or 1-stop transit ~${est.transitMin} min|或搭車約 ${est.transitMin} 分鐘` : '',
+    }
+  }
+
+  let line = 'JR / Tokyo Metro|JR 或東京地鐵'
+  if (yamanoteAreas.has(a) && yamanoteAreas.has(b)) {
+    line = 'JR Yamanote Line|JR 山手線'
+  } else if (has('Ochanomizu') && (has('Akihabara') || has('Shinjuku') || has('Yoyogi'))) {
+    line = 'JR Chuo-Sobu Line|JR 中央・總武線'
+  } else if (has('Shimokitazawa') || has('Chitose-Funabashi')) {
+    line = 'Odakyu Line (via Shinjuku)|小田急線（經新宿）'
+  } else if (has('Daikanyama') || has('Nakameguro')) {
+    line = 'Tokyu Toyoko Line (via Shibuya)|東急東橫線（經澀谷）'
+  } else if (has('Asakusa') || has('Oshiage')) {
+    line = 'Ginza / Asakusa Subway|東京地鐵銀座線／淺草線'
+  } else if (has('Roppongi') || has('Azabu-Juban') || has('Shiba Park') || has('Minato')) {
+    line = 'Toei Oedo / Mita Subway|都營大江戶線／三田線'
+  } else if (has('Omotesando') || has('Aoyama') || has('Ginza')) {
+    line = 'Tokyo Metro Ginza / Chiyoda|東京地鐵銀座線／千代田線'
+  }
+
+  return {
+    ...est,
+    d,
+    bestMode: 'transit',
+    headline: `Best: ${line.split('|')[0]} (~${est.transitMin} min)|建議搭 ${line.split('|')[1]}（約 ${est.transitMin} 分鐘）`,
+    method: line,
+    walkText:
+      d <= 3.5
+        ? `Walk ~${est.walkMin} min|行路約 ${est.walkMin} 分鐘`
+        : `Too far to walk (~${est.walkMin} min)|唔建議行路（約 ${est.walkMin} 分鐘）`,
+    altText: `Taxi ~${est.driveMin} min|的士約 ${est.driveMin} 分鐘`,
   }
 }
 export function nearbyPlaces(originPoint, { excludeId, maxKm = Infinity, kind = 'all', hearts = [], hideIds = [], includeExcluded = false } = {}) {

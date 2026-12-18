@@ -13,6 +13,7 @@ import {
   pinLink,
   appleMapsDirections,
   estimateTravel,
+  travelAdvice,
   nearbyPlaces,
   defaultRadiusFor,
 } from '../src/places.js'
@@ -220,4 +221,19 @@ test('buildGeminiPrompt includes live day stops, no-beef rule, hotel, nearby spo
   assert.ok(fullPrompt.includes('23 kg 寄艙'))
   assert.ok(fullPrompt.includes('The Commons 餐酒館'))
   assert.ok(fullPrompt.includes('EVA Air BR852'))
+})
+
+test('travelAdvice recommends walk time and best transport line for Tokyo and Hakuba pairs', () => {
+  const shortWalk = travelAdvice(places[9], places.owlpark)
+  assert.equal(shortWalk.bestMode, 'walking')
+  assert.ok(shortWalk.headline.includes('建議步行'))
+
+  const yamanote = travelAdvice(places[30], places.owlpark)
+  assert.equal(yamanote.bestMode, 'transit')
+  assert.ok(yamanote.headline.includes('JR 山手線'))
+  assert.ok(yamanote.walkText.includes('分鐘'))
+
+  const hakubaShuttle = travelAdvice(places[38], places.torico)
+  assert.equal(hakubaShuttle.bestMode, 'driving')
+  assert.ok(hakubaShuttle.headline.includes('白馬接駁巴士或的士'))
 })
