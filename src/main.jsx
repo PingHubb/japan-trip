@@ -785,12 +785,6 @@ function Schedule() {
                           </>
                         )}
                         <Tag s={s} />
-                        {s.choice && (
-                          <span className="switch-hint">
-                            <ArrowLeftRight />
-                            {t('Switchable|可切換')}
-                          </span>
-                        )}
                       </div>
                     </div>
                     <ChevronRight className="more" size={19} />
@@ -1140,7 +1134,6 @@ function StopDetail({ s, bookDay }) {
   const k = d + '-' + s.id,
     p = places[s.place],
     from = places[s.from]
-  const choice = s.choice && choices[s.choice]
   const mode =
     s.icon === 'flight'
       ? 'flight'
@@ -1187,39 +1180,6 @@ function StopDetail({ s, bookDay }) {
                 <div>
                   <b>{placeName(places[c.id], t)}</b>
                   <p>{t(c.note)}</p>
-                </div>
-                {active ? <CheckCircle2 /> : <ArrowLeftRight size={18} className="swap-icon" />}
-              </button>
-            )
-          })}
-        </div>
-      )}
-      {choice && (
-        <div className="options inline-plan">
-          <div className="inline-plan-head">
-            <ArrowLeftRight size={16} />
-            <strong>{t(s.cafeStop ? 'Or swap Dec 20 & 21 order|或者調換 20、21 號次序' : 'Switch plan|切換方案')}</strong>
-            <span>{t(choice[0])}</span>
-          </div>
-          {[0, 1].map((i) => {
-            const active = !!plan[s.choice] === !!i
-            const [en, zhName] = choice[1 + i * 2].split('|')
-            return (
-              <button
-                key={i}
-                aria-pressed={active}
-                onClick={() => {
-                  if (active) return
-                  const next = { ...plan, [s.choice]: i }
-                  if (s.choice === 'tokyo') delete next.cafe
-                  setPlan(next)
-                  close()
-                  notify(`Switched to ${en}|已切換為${zhName || en}`)
-                }}
-              >
-                <div>
-                  <b>{t(choice[1 + i * 2])}</b>
-                  <p>{t(choice[2 + i * 2])}</p>
                 </div>
                 {active ? <CheckCircle2 /> : <ArrowLeftRight size={18} className="swap-icon" />}
               </button>
