@@ -51,6 +51,7 @@ import {
   MessageSquareText,
   Receipt,
   CloudSun,
+  Sparkles,
 } from 'lucide-react'
 import { TravelMap, dayPins } from './Map'
 import {
@@ -93,6 +94,7 @@ import {
   WeatherModal,
   PhraseBook,
   ExpenseModal,
+  AskGeminiModal,
 } from './MoreTools'
 import { encodeTripSync, decodeTripSync } from './sync'
 import './style.css'
@@ -509,6 +511,7 @@ function Schedule() {
   const {
     t,
     d,
+    days,
     day,
     flight,
     route,
@@ -643,6 +646,10 @@ function Schedule() {
           </button>
         )}
         <div className="quick-bar" role="toolbar" aria-label={t('Quick travel tools|快捷旅遊工具')}>
+          <button type="button" className="quick-pill gemini-pill" onClick={() => open('gemini')}>
+            <Sparkles size={15} />
+            {t('Ask Gemini|問 Gemini')}
+          </button>
           <button type="button" className="quick-pill weather-pill" onClick={() => open('weather')}>
             {wInfo ? React.createElement(wInfo.Icon, { size: 15 }) : <CloudSun size={15} />}
             {dayWeather
@@ -893,6 +900,7 @@ function Modal({ data, nested }) {
     notes,
     setNotes,
     d,
+    days,
     day,
     hearts,
     flight,
@@ -923,6 +931,7 @@ function Modal({ data, nested }) {
     weather: 'Weather & snow|日本天氣同降雪預報',
     phrases: 'Japanese phrase cards|旅遊日文閃卡',
     expenses: 'Trip expenses & split|記帳同 AA 分帳',
+    gemini: 'Ask Gemini with trip info|一鍵帶行程問 Gemini',
   }
   const [note, setNote] = useState(notes[d] || '')
   useEffect(() => {
@@ -983,6 +992,18 @@ function Modal({ data, nested }) {
           {type === 'phrases' && <PhraseBook t={t} notify={notify} />}
           {type === 'expenses' && (
             <ExpenseModal t={t} expenses={expenses} setExpenses={setExpenses} notify={notify} />
+          )}
+          {type === 'gemini' && (
+            <AskGeminiModal
+              d={d}
+              days={days}
+              notes={notes}
+              weather={weather}
+              dateForDay={(idx) => dateLabel(idx, t)}
+              titleForDay={(idx) => t(titles[idx])}
+              t={t}
+              notify={notify}
+            />
           )}
           {type === 'note' && (
             <form

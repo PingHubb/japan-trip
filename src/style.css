@@ -3281,6 +3281,33 @@ dialog.nearby {
 }
 
 /* Weather pill & modal */
+.quick-pill.gemini-pill {
+  background: linear-gradient(135deg, #eef2ff, #f5ecff);
+  border-color: #c7d2fe;
+  color: #4338ca;
+}
+.gemini-chips {
+  margin-bottom: 12px;
+}
+.gemini-chips .btn {
+  white-space: normal;
+  text-align: left;
+  line-height: 1.35;
+  padding: 7px 12px;
+}
+.gemini-preview {
+  margin-top: 14px;
+}
+.gemini-preview summary {
+  font-size: 14px;
+  font-weight: 650;
+  color: var(--muted);
+  cursor: pointer;
+}
+.gemini-preview textarea {
+  font-size: 13px;
+  background: #f8fafc;
+}
 .quick-pill.weather-pill {
   background: #edf7fc;
   border-color: #c2e0f2;

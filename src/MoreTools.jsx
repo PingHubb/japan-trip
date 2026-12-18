@@ -15,7 +15,13 @@ import {
   TrainFront,
   Maximize2,
   X,
+  Sparkles,
+  ExternalLink,
+  Check,
 } from 'lucide-react'
+import { places, placeName, nearbyPlaces } from './places'
+import { hotelForDay } from './TripTools'
+import { buildGeminiPrompt } from './sync'
 
 const WEATHER_CITIES = [
   { key: 'tokyo', days: [0, 1, 2], name: 'Tokyo|東京', lat: 35.6895, lng: 139.6917 },
@@ -587,6 +593,137 @@ export function QuickNearbyBar({ t }) {
           </a>
         ))}
       </div>
+    </div>
+  )
+}
+
+export function AskGeminiModal({ d, days, notes, weather, dateForDay, titleForDay, t, notify }) {
+  const [includeFullTrip, setIncludeFullTrip] = useState(false)
+  const [question, setQuestion] = useState('')
+  const [copied, setCopied] = useState(false)
+
+  const hotel = hotelForDay(d)
+  const w = dayWeatherSummary(weather, d)
+  const weatherText = w
+    ? `${w.min}°C–${w.max}°C，${t(weatherMeta(w.code).label)}${w.snow > 0.2 ? `，降雪約 ${w.snow.toFixed(1)} cm` : ''}`
+    : ''
+  const anchor = places[hotel.id] || places[30]
+  const nearbyNames = nearbyPlaces(anchor.point, { maxKm: 10 })
+    .filter((p) => p.kind === 'food' || p.kind === 'cafe')
+    .slice(0, 10)
+    .map((p) => placeName(p, t))
+
+  const promptText = buildGeminiPrompt({
+    d,
+    days,
+    notes,
+    hotel,
+    weatherText,
+    nearbyNames,
+    includeFullTrip,
+    question,
+    dateForDay,
+    titleForDay,
+    placeLabel: (id) => placeName(places[id], t),
+    t,
+  })
+
+  const quickQuestions = [
+    '今日行程路線同時間會唔會太趕？點搭車最順？',
+    '附近有咩唔食牛（Hung 食得）嘅餐廳／晚餐推介？',
+    '我陣間貼日文餐牌相，幫我譯做廣東話同標記邊啲無牛。',
+    '如果今日落雨／落大雪，有咩室內備案建議？',
+  ]
+
+  async function copyPrompt(openGemini = false) {
+    try {
+      await navigator.clipboard.writeText(promptText)
+      setCopied(true)
+      setTimeout(() => setCopied(false), 2400)
+      notify(
+        openGemini
+          ? 'Copied! Paste into Gemini|已複製行程！喺 Gemini 貼上就問得'
+          : 'Trip prompt copied! Paste in Gemini App|已複製！直接去 Gemini App 貼上即可',
+      )
+    } catch {
+      notify('Select and copy the preview text below|請展開下方預覽手動複製')
+    }
+    if (openGemini) {
+      window.open('https://gemini.google.com/app', '_blank', 'noopener,noreferrer')
+    }
+  }
+
+  return (
+    <div className="tool-card">
+      <p className="fine tool-intro">
+        {t(
+          'No API key needed. Copies your live itinerary (including café/stop swaps, Hung’s no-beef rule, hotel, weather & nearby spots) so Gemini knows everything instantly.|唔使 API Key！會自動打包你最新改好嘅行程、Hung 唔食牛要求、酒店、天氣同附近名單，貼入 Gemini 就即刻識答。',
+        )}
+      </p>
+
+      <div className="chips hotel-tabs">
+        <button
+          type="button"
+          className="btn"
+          aria-pressed={!includeFullTrip}
+          onClick={() => setIncludeFullTrip(false)}
+        >
+          {t(`Day ${d + 1} only|只帶今日（第 ${d + 1} 日）`)}
+        </button>
+        <button
+          type="button"
+          className="btn"
+          aria-pressed={includeFullTrip}
+          onClick={() => setIncludeFullTrip(true)}
+        >
+          {t('Full 9-day trip|帶晒全部 9 日')}
+        </button>
+      </div>
+
+      <div className="exp-tags gemini-chips">
+        {quickQuestions.map((q) => (
+          <button
+            key={q}
+            type="button"
+            className="btn"
+            aria-pressed={question === q}
+            onClick={() => setQuestion(q)}
+          >
+            {q}
+          </button>
+        ))}
+      </div>
+
+      <label>
+        {t('Your question (optional)|你想問咩？（可留空，入到 Gemini 先問或影餐牌）')}
+        <textarea
+          rows="3"
+          value={question}
+          onChange={(e) => setQuestion(e.target.value)}
+          placeholder={t('e.g. Which train exit is closest? Any good ramen nearby?|例如：邊個出口最近？附近仲有咩無牛宵夜？')}
+        />
+      </label>
+
+      <div className="link-set">
+        <button type="button" className="action" onClick={() => copyPrompt(true)}>
+          <Sparkles size={17} />
+          {t('Copy & open Gemini|複製行程並打開 Gemini')}
+          <ExternalLink size={15} />
+        </button>
+        <button type="button" className="btn wide" onClick={() => copyPrompt(false)}>
+          {copied ? <Check size={16} /> : <Copy size={16} />}
+          {t(
+            copied
+              ? 'Copied! Open your Gemini App to paste|已複製！直接去 iPhone Gemini App 貼上'
+              : 'Copy only (for iPhone Gemini App)|淨係複製（貼入 iPhone Gemini App）',
+          )}
+        </button>
+      </div>
+
+      <details className="gemini-preview">
+        <summary>{t('Preview what Gemini will receive|預覽會傳畀 Gemini 嘅行程內容')}</summary>
+        <textarea readOnly rows="8" value={promptText} />
+      </details>
     </div>
   )
 }

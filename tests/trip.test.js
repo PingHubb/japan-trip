@@ -1,7 +1,7 @@
 import { test } from 'node:test'
 import assert from 'node:assert/strict'
 import { buildDays, choices } from '../src/days.js'
-import { encodeTripSync, decodeTripSync } from '../src/sync.js'
+import { encodeTripSync, decodeTripSync, buildGeminiPrompt } from '../src/sync.js'
 import {
   places,
   allPlaces,
@@ -177,4 +177,41 @@ test('appleMapsDirections produces valid Apple Maps deep links for iPhone', () =
 
   const walkUrl = new URL(appleMapsDirections(places[30], 'walking'))
   assert.equal(walkUrl.searchParams.get('dirflg'), 'w')
+})
+
+test('buildGeminiPrompt includes live day stops, no-beef rule, hotel, nearby spots, and full-trip toggle', () => {
+  const days = buildDays({ cafe: 'owl' }, {})
+  const zhT = (text = '') => text.split('|')[1] || text.split('|')[0]
+  const dayPrompt = buildGeminiPrompt({
+    d: 1,
+    days,
+    notes: { 1: '記得拎退稅 QR' },
+    hotel: { zhName: '上野燦路都星辰酒店', jpName: 'ホテルサンルートステラ上野', jpAddr: '〒110-0005 東京都台東区上野7-7-1' },
+    weatherText: '2°C–8°C，晴朗',
+    nearbyNames: ['壽司處 二ノ宮 新宿本店'],
+    includeFullTrip: false,
+    question: '今晚食咩好？',
+    dateForDay: (i) => `12月${19 + i}日`,
+    titleForDay: () => '東京散策',
+    placeLabel: (id) => placeName(places[id], zhT),
+    t: zhT,
+  })
+  assert.ok(dayPrompt.includes('Hung 唔食牛'))
+  assert.ok(dayPrompt.includes('秋葉原貓頭鷹'))
+  assert.ok(dayPrompt.includes('記得拎退稅 QR'))
+  assert.ok(dayPrompt.includes('今晚食咩好？'))
+  assert.ok(!dayPrompt.includes('【第 5 日'))
+
+  const fullPrompt = buildGeminiPrompt({
+    d: 1,
+    days,
+    includeFullTrip: true,
+    dateForDay: (i) => `12月${19 + i}日`,
+    titleForDay: () => '行程',
+    placeLabel: (id) => placeName(places[id], zhT),
+    t: zhT,
+  })
+  assert.ok(fullPrompt.includes('【第 1 日'))
+  assert.ok(fullPrompt.includes('【第 5 日'))
+  assert.ok(fullPrompt.includes('【第 9 日'))
 })
