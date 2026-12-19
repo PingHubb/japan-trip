@@ -884,6 +884,16 @@ add(
   'すしざんまい 上野店 東京都台東区上野2-7-12',
   'Well-known sushi chain in Ueno (2-7-12) with long hours and a big menu. Non-beef friendly.|上野知名連鎖壽司店（上野 2-7-12），營業時間長、款式齊全，無牛友善。',
 )
+add(
+  'torobocchi',
+  'Torobocchi 仲卸直営 とろぼっち',
+  'Shinjuku',
+  'food',
+  35.6946,
+  139.6987,
+  'Torobocchi オークラヤビル 1F 西新宿7-8-10',
+  'Toyosu seafood wholesaler izakaya in Nishishinjuku (7-8-10 1F, 5 min from JR Shinjuku West Exit). Famous for sashimi, bluefin tuna and rare aji fry. 11:30–23:00. Great non-beef pick for Hung!|豐洲仲卸直營海鮮居酒屋（西新宿 7-8-10 1F，JR 新宿西口行 5 分鐘）。招牌本吞拿魚刺身、半生炸竹筴魚，營業 11:30–23:00，主打海鮮非常啱 Hung！',
+)
 
 export const allPlaces = Object.values(places)
 const basePlaceIds = new Set(allPlaces.map((p) => String(p.id)))
@@ -1043,6 +1053,7 @@ export const zhNames = {
   kidori: '喜どり Kidori 燒鳥（上野）',
   jugemu: '大阪じゅげむ 章魚燒（上野）',
   sushizanmai: '壽司三昧 すしざんまい（上野）',
+  torobocchi: '仲卸直營 とろぼっち 海鮮（西新宿）',
 }
 export const areaZh = {
   Shibuya: '澀谷',
