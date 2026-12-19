@@ -1653,64 +1653,121 @@ function PlaceDetail({ p }) {
     </>
   )
 }
+const AREA_CENTERS = [
+  ['上野', 'Ueno', [35.7115, 139.7765]],
+  ['新宿', 'Shinjuku', [35.6909, 139.7006]],
+  ['池袋', 'Ikebukuro', [35.7295, 139.7109]],
+  ['秋葉原', 'Akihabara', [35.6984, 139.7731]],
+  ['澀谷', 'Shibuya', [35.6595, 139.7004]],
+  ['原宿・表參道', 'Harajuku', [35.6702, 139.7027]],
+  ['銀座・東京站', 'Ginza', [35.6721, 139.7671]],
+  ['白馬・栂池', 'Hakuba', [36.746, 137.868]],
+  ['松本', 'Matsumoto', [36.2308, 137.9643]],
+]
+
 function NewPlace() {
-  const { t, addCustomPlace, close } = useTrip()
+  const { t, addCustomPlace, close, notify } = useTrip()
   const [rawLink, setRawLink] = useState('')
   const [name, setName] = useState('')
-  const [area, setArea] = useState('')
+  const [area, setArea] = useState('新宿')
   const [kind, setKind] = useState('food')
   const [info, setInfo] = useState('')
+  const [foundPoint, setFoundPoint] = useState(null)
+  const [searching, setSearching] = useState(false)
+  const [searchResults, setSearchResults] = useState([])
   const parsed = useMemo(() => parseGoogleMapsInput(rawLink), [rawLink])
+
+  const fallbackCenter = useMemo(() => {
+    const a = (area || '').toLowerCase()
+    const hit = AREA_CENTERS.find(([zh, en]) => a.includes(zh.toLowerCase()) || a.includes(en.toLowerCase()))
+    return hit ? hit[2] : [35.6895, 139.6917]
+  }, [area])
+
+  const effectivePoint = parsed.point || foundPoint || (name.trim() ? fallbackCenter : null)
+  const isApprox = !parsed.point && !foundPoint
 
   function handleLinkChange(val) {
     setRawLink(val)
+    setFoundPoint(null)
+    setSearchResults([])
     const next = parseGoogleMapsInput(val)
     if (next.name && !name.trim()) setName(next.name)
+  }
+
+  async function lookupCoords() {
+    const q = `${name.trim()} ${area.trim() || 'Tokyo'}`.trim()
+    if (!q) return
+    setSearching(true)
+    setSearchResults([])
+    try {
+      const res = await fetch(
+        `https://nominatim.openstreetmap.org/search?format=json&limit=4&countrycodes=jp&q=${encodeURIComponent(q)}`,
+        { headers: { Accept: 'application/json' } },
+      )
+      const list = await res.json()
+      if (Array.isArray(list) && list.length) {
+        setSearchResults(list)
+        const top = list[0]
+        setFoundPoint([Number(top.lat), Number(top.lon)])
+        notify('Coordinates found|已自動搵到座標')
+      } else {
+        notify('Not found — using area pin & your Maps link|未搵到精準座標，會用地區座標＋你條 Google Maps 連結儲存')
+      }
+    } catch {
+      notify('Offline — using area pin & your Maps link|離線中，會用地區座標＋你條 Google Maps 連結儲存')
+    } finally {
+      setSearching(false)
+    }
   }
 
   return (
     <form
       onSubmit={(e) => {
         e.preventDefault()
-        if (!parsed.point || !name.trim()) return
+        if (!effectivePoint || !name.trim()) return
+        const trimmedUrl = rawLink.trim()
+        const isHttp = /^https?:\/\//i.test(trimmedUrl)
+        const isMaps = isHttp && /google\.com\/maps|maps\.app\.goo\.gl|goo\.gl\/maps/i.test(trimmedUrl)
         addCustomPlace({
           name: name.trim(),
           area: area.trim() || '東京',
           kind,
-          point: parsed.point,
+          point: effectivePoint,
+          query: `${name.trim()} ${area.trim() || 'Tokyo'}`.trim(),
           info: info.trim() || 'Custom saved place.|自訂新增地點。',
-          url: /^https?:\/\//i.test(rawLink.trim()) ? rawLink.trim() : undefined,
+          url: isHttp && !isMaps ? trimmedUrl : undefined,
+          mapsUrl: isMaps ? trimmedUrl : undefined,
         })
         close()
       }}
     >
       <label>
-        {t('Google Maps link or coordinates|Google Maps 連結或座標')}
+        {t('Google Maps link or coordinates (optional)|Google Maps 連結或座標（支援 maps.app.goo.gl 短連結，亦可留空）')}
         <input
-          required
           value={rawLink}
           onChange={(e) => handleLinkChange(e.target.value)}
           placeholder={t(
-            'Paste Google Maps URL or 35.6895, 139.6917|貼上 Google Maps 完整網址或座標 (例如 35.6895, 139.6917)',
+            'Paste maps.app.goo.gl link, full URL, or coordinates|直接貼上 iPhone Google Maps 分享短連結或座標',
           )}
         />
       </label>
-      {parsed.point ? (
+      {parsed.point || foundPoint ? (
         <p className="coord-ok">
           <Check size={15} />
-          {t('Coordinates detected:|已讀取座標：')}{' '}
-          {parsed.point[0].toFixed(5)}, {parsed.point[1].toFixed(5)}
+          {t('Exact coordinates ready:|已取得精準座標：')}{' '}
+          {(parsed.point || foundPoint)[0].toFixed(5)}, {(parsed.point || foundPoint)[1].toFixed(5)}
         </p>
       ) : parsed.shortLink ? (
-        <p className="notice">
+        <p className="coord-ok">
+          <Check size={15} />
           {t(
-            'Short maps.app.goo.gl links cannot be resolved offline. Open it in your browser first and paste the full URL, or copy the coordinates (e.g. 35.6895, 139.6917).|短連結未能直接讀座標。請先喺瀏覽器打開再複製完整網址，或者喺 Google Maps 右鍵／長按複製座標（例如 35.6895, 139.6917）。',
+            'Short Google Maps link accepted! Enter the place name & area below to save directly (your exact link will open in Google Maps).|已接受短連結！填返地點名稱同揀地區即可直接儲存（撳導航會直開你條 Google Maps 連結）。',
           )}
         </p>
       ) : (
         <p className="fine">
           {t(
-            'Tip: Right-click or long-press any pin in Google Maps to copy its coordinates, or paste the full address bar URL.|貼士：喺 Google Maps 長按／右鍵地點即可複製座標，或貼上瀏覽器完整網址。',
+            'Paste any iPhone Google Maps share link (maps.app.goo.gl) or just type the place name below.|直接貼上 iPhone Google Maps 分享短連結，或者淨係填地點名稱都儲得。',
           )}
         </p>
       )}
@@ -1720,17 +1777,52 @@ function NewPlace() {
           required
           value={name}
           onChange={(e) => setName(e.target.value)}
-          placeholder={t('e.g. Ichiran Shinjuku|例如：一蘭拉麵 新宿店')}
+          placeholder={t('e.g. Torobocchi Nishishinjuku|例如：とろぼっち 西新宿')}
         />
       </label>
       <label>
-        {t('Area|地區')}
+        {t('Area (quick pick or type)|地區（快揀或自行輸入）')}
         <input
           value={area}
           onChange={(e) => setArea(e.target.value)}
-          placeholder={t('e.g. Shinjuku, Shibuya, Hakuba|例如：新宿、澀谷、白馬')}
+          placeholder={t('e.g. Shinjuku, Ueno, Hakuba|例如：新宿、上野、白馬')}
         />
       </label>
+      <div className="chips swap-chips">
+        {AREA_CENTERS.map(([zh, en]) => (
+          <button
+            key={en}
+            type="button"
+            className={'btn' + (area === zh ? ' active' : '')}
+            onClick={() => setArea(zh)}
+          >
+            {t(`${en}|${zh}`)}
+          </button>
+        ))}
+      </div>
+      {!parsed.point && name.trim() && (
+        <button type="button" className="btn wide" disabled={searching} onClick={lookupCoords}>
+          <Search size={16} />
+          {searching
+            ? t('Searching coordinates…|搜尋座標中…')
+            : t('Auto-find exact map pin (optional)|自動搜尋精準地圖座標（可選）')}
+        </button>
+      )}
+      {searchResults.length > 1 && (
+        <div className="swap-inline-stops">
+          {searchResults.map((item) => (
+            <button
+              key={item.place_id}
+              type="button"
+              className="swap-inline-btn"
+              onClick={() => setFoundPoint([Number(item.lat), Number(item.lon)])}
+            >
+              <b>{item.display_name.split(',').slice(0, 3).join(', ')}</b>
+              <small>{t('Use|選用')}</small>
+            </button>
+          ))}
+        </div>
+      )}
       <label>
         {t('Category|類別')}
         <select value={kind} onChange={(e) => setKind(e.target.value)}>
@@ -1750,12 +1842,14 @@ function NewPlace() {
           placeholder={t('Opening hours, what to order…|營業時間、必點菜式…')}
         />
       </label>
-      <p className="fine">
-        {t(
-          'Saved in this browser. It will immediately appear in Places, Nearby, and the map view picker.|會儲喺呢個瀏覽器，並即時顯示喺「地點」、「附近」同地圖「視野內地點」。',
-        )}
-      </p>
-      <button disabled={!parsed.point || !name.trim()} className="action">
+      {isApprox && name.trim() && (
+        <p className="fine">
+          {t(
+            'Will save with your area’s map pin and direct Google Maps link.|會用所選地區定位＋你條 Google Maps 連結儲存，隨時可導航同替換行程。',
+          )}
+        </p>
+      )}
+      <button disabled={!effectivePoint || !name.trim()} className="action">
         <Plus />
         {t('Save custom place|儲存自訂地點')}
       </button>

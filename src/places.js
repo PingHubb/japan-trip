@@ -946,9 +946,10 @@ export function syncCustomPlaces(customList = []) {
       area: item.area || 'Tokyo',
       kind: item.kind || 'visit',
       point: item.point,
-      query: item.name,
+      query: item.query || item.name,
       info: item.info || 'Custom saved place.|自訂新增地點。',
       url: item.url || undefined,
+      mapsUrl: item.mapsUrl || undefined,
       customPlace: true,
     }
     places[entry.id] = entry
@@ -1132,9 +1133,11 @@ export const artFor = (p) =>
                 ? 3
                 : { food: 4, cafe: 7, animal: 6, shop: 7, stay: 9, transit: 8, visit: 2 }[p.kind]
 export const pinLink = (p) =>
-  p.cid
-    ? 'https://www.google.com/maps?cid=' + p.cid
-    : 'https://www.google.com/maps/search/?api=1&query=' + encodeURIComponent(p.query)
+  p.mapsUrl
+    ? p.mapsUrl
+    : p.cid
+      ? 'https://www.google.com/maps?cid=' + p.cid
+      : 'https://www.google.com/maps/search/?api=1&query=' + encodeURIComponent(p.query)
 export function directions(p, from, mode = 'transit') {
   const args = new URLSearchParams({ api: '1', destination: p.query || p.point.join(','), travelmode: mode })
   if (from) args.set('origin', from.query || from.point.join(','))

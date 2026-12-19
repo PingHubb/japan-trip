@@ -147,9 +147,19 @@ test('parseGoogleMapsInput parses URLs and coordinates, and syncCustomPlaces reg
   assert.equal(fromShort.shortLink, true)
 
   const beforeLen = allPlaces.length
-  syncCustomPlaces([{ id: 'custom-test-1', name: 'Test Spot', area: '新宿', kind: 'food', point: [35.69, 139.7] }])
+  syncCustomPlaces([
+    {
+      id: 'custom-test-1',
+      name: 'Test Spot',
+      area: '新宿',
+      kind: 'food',
+      point: [35.69, 139.7],
+      mapsUrl: 'https://maps.app.goo.gl/yefLrihL6DZJ4rnAA?g_st=ic',
+    },
+  ])
   assert.equal(allPlaces.length, beforeLen + 1)
   assert.equal(places['custom-test-1']?.customPlace, true)
+  assert.equal(pinLink(places['custom-test-1']), 'https://maps.app.goo.gl/yefLrihL6DZJ4rnAA?g_st=ic')
 
   syncCustomPlaces([])
   assert.equal(allPlaces.length, beforeLen)
