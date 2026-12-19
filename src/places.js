@@ -734,6 +734,156 @@ add(
   'Miyama Honten Echoland Hakuba',
   'Well-known Echoland spot for crispy, juicy Japanese pork tonkatsu—a great non-beef dinner choice.|白馬 Echoland 知名日式吉列豬排店，外脆內嫩，唔食牛嘅絕佳晚餐選擇。',
 )
+add(
+  'miuramisaki',
+  'Miura Misakiko 三浦三崎港',
+  'Ueno',
+  'food',
+  35.7105,
+  139.7752,
+  '廻転寿司まぐろ問屋 三浦三崎港 上野店 東京都台東区上野6-12-14',
+  'Recommended conveyor-belt sushi in Ueno known for generous tuna and fresh seafood. Non-beef friendly!|👍 推薦！上野人氣高 CP 值迴轉壽司，主打吞拿魚同新鮮海鮮，無牛友善。',
+)
+add(
+  'bouya',
+  'Yakiniku Bouya 房家 焼肉',
+  'Ueno',
+  'food',
+  35.7094,
+  139.7754,
+  '焼肉 房家 ホルモン館 上野六丁目店 東京都台東区上野6-6-6',
+  'Whole-cow wagyu yakiniku in Ueno 6-chome. Beef-focused—check pork, chicken or seafood options for Hung.|一頭牛和牛燒肉名店（上野 6-6-6）。⚠️ 主打牛肉，Hung 唔食牛要先確認豬／雞／海鮮選擇。',
+)
+add(
+  'noyaki',
+  'Noyaki 野焼',
+  'Ueno',
+  'food',
+  35.7107,
+  139.7754,
+  '野焼 上野店 東京都台東区上野6-12-5',
+  'Classic charcoal skewer izakaya in Ueno (6-12-5). Great for pork and chicken skewers—skip any beef items.|上野地道炭火串燒居酒屋（上野 6-12-5），主打豬同雞串燒，落單避開牛肉即可。',
+)
+add(
+  'kamotonegi',
+  'Ramen Kamo to Negi 鴨to葱',
+  'Ueno',
+  'food',
+  35.7088,
+  139.7749,
+  'らーめん 鴨to葱 東京都台東区上野6-4-15',
+  'Famous duck & green onion ramen near Ueno/Okachimachi (6-4-15). 100% duck broth—completely beef-free for Hung! Expect a queue.|超人氣鴨湯拉麵（上野 6-4-15）！湯底只用鴨、蔥、水完全無牛，非常啱 Hung，通常要排隊。',
+)
+add(
+  'sinsenan',
+  'SinSenAn 心洗庵',
+  'Ueno',
+  'food',
+  35.7082,
+  139.775,
+  '上野 心洗庵 東京都台東区上野6-1-6',
+  'Handmade soba and Japanese sake dining near Ueno/Okachimachi (6-1-6 B1F). Non-beef friendly.|地酒同手打蕎麥麵和食店（上野 6-1-6 B1F），無牛友善，落單留意配菜即可。',
+)
+add(
+  'yamada',
+  'Yakiniku Yamada 焼肉 やまだ',
+  'Ueno',
+  'food',
+  35.7085,
+  139.772,
+  '焼肉 やまだ 東京都台東区上野2-2-8',
+  'Popular Ueno yakiniku spot (2-2-8). Beef-focused—confirm non-beef pork/chicken options for Hung.|上野人氣燒肉店（上野 2-2-8）。⚠️ 主打牛肉，Hung 唔食牛要先確認豬／雞等非牛品項。',
+)
+add(
+  'takichi',
+  'Yakiton Takichi やきとん多吉',
+  'Ueno',
+  'food',
+  35.7077,
+  139.7717,
+  'やきとん多吉 上野広小路店 東京都文京区湯島3-39-11',
+  'Lively yakiton (grilled pork skewers) izakaya near Ueno-Hirokoji (3-39-11 Yushima). Pork-focused and great for Hung.|上野廣小路人氣烤豬肉串燒居酒屋（湯島 3-39-11），主打豬肉串燒，非牛友善。',
+)
+add(
+  'magurobito',
+  'Magurobito 立喰い鮨 まぐろ人',
+  'Ueno',
+  'food',
+  35.7084,
+  139.7746,
+  '立喰い鮨 まぐろ人 御徒町出張所 東京都台東区上野6-3-7',
+  'Fresh, affordable standing sushi bar in Ameyoko (6-3-7, also a branch at 4-4-1). Non-beef friendly.|阿美橫丁平價新鮮立食壽司（上野 6-3-7，另有 4-4-1 廣小路分店），無牛友善。',
+)
+add(
+  'edokko',
+  'Kaiten Sushi Edokko 回転寿司 江戸ッ子',
+  'Ueno',
+  'food',
+  35.7106,
+  139.7752,
+  '回転寿司 江戸ッ子 上野駅前店 東京都台東区上野6-12-12',
+  'Conveyor-belt sushi under the JR tracks (6-12-12). Non-beef friendly. Note: rated average (普！).|JR 高架下迴轉壽司（上野 6-12-12），無牛友善（筆記：普！）。',
+)
+add(
+  'tansuke',
+  'Yakiniku Isshin Tansuke 焼肉一心たん助',
+  'Ueno',
+  'food',
+  35.7091,
+  139.7741,
+  '焼肉一心たん助 上野本店 東京都台東区上野4-5-9',
+  'Recommended thick-cut beef tongue all-you-can-eat in Ueno (4-5-9 3F). Beef-focused—check non-beef items for Hung!|👍 推薦！上野人氣厚切牛舌放題（上野 4-5-9 3F）。⚠️ 主打牛舌／牛肉，Hung 唔食牛要特別留意非牛菜單。',
+)
+add(
+  'gochi',
+  'Yakiniku Gochi 焼肉ごち',
+  'Ueno',
+  'food',
+  35.7084,
+  139.7736,
+  '和牛焼肉 ごち 上野御徒町店 東京都台東区上野4-3-10',
+  'Late-night wagyu yakiniku near Ueno/Okachimachi (4-3-10). Beef-focused—confirm non-beef choices for Hung.|上野御徒町深夜和牛燒肉（上野 4-3-10）。⚠️ 主打和牛，Hung 唔食牛要先問豬／雞選擇。',
+)
+add(
+  'gyubee',
+  'Gyubee 街角酒場 牛べぇ (24H)',
+  'Ueno',
+  'food',
+  35.7083,
+  139.7738,
+  '街角酒場 牛べぇ 東京都台東区上野4-3-1',
+  '24-hour izakaya in Ueno (4-3-1), handy for late-night eats. Pick non-beef skewers and dishes for Hung.|上野 24 小時營業居酒屋（上野 4-3-1），宵夜隨時有得食；記得避開牛肉料理。',
+)
+add(
+  'kidori',
+  'Kidori 喜どり',
+  'Ueno',
+  'food',
+  35.7091,
+  139.7751,
+  '喜どり 御徒町店 東京都台東区上野6-5-7',
+  'Popular yakitori (grilled chicken skewers) izakaya in Ueno/Okachimachi (6-5-7 B1F). Great non-beef pick for Hung!|上野御徒町人氣燒鳥居酒屋（上野 6-5-7 B1F），主打雞肉串燒，好啱唔食牛嘅 Hung！',
+)
+add(
+  'jugemu',
+  'Osaka Jugemu 大阪じゅげむ',
+  'Ueno',
+  'food',
+  35.7098,
+  139.7751,
+  '大阪じゅげむ 上野御徒町店 東京都台東区上野6-9-1',
+  'Osaka-style takoyaki street food in Ameyoko (6-9-1). Quick, tasty non-beef snack.|阿美橫丁人氣大阪章魚燒小食（上野 6-9-1），行街掃街一流（無牛）。',
+)
+add(
+  'sushizanmai',
+  'Sushi Zanmai すしざんまい 上野',
+  'Ueno',
+  'food',
+  35.7098,
+  139.7723,
+  'すしざんまい 上野店 東京都台東区上野2-7-12',
+  'Well-known sushi chain in Ueno (2-7-12) with long hours and a big menu. Non-beef friendly.|上野知名連鎖壽司店（上野 2-7-12），營業時間長、款式齊全，無牛友善。',
+)
 
 export const allPlaces = Object.values(places)
 const basePlaceIds = new Set(allPlaces.map((p) => String(p.id)))
@@ -878,6 +1028,21 @@ export const zhNames = {
   maeda: '前田手打蕎麥麵 (Maeda Soba)',
   tottsuan: 'とっつあん 拉麵 (白馬)',
   miyama: '深山本店 炸豬排 (Echoland)',
+  miuramisaki: '👍 三浦三崎港 迴轉壽司（上野）',
+  bouya: '一頭牛燒肉 房家（上野）',
+  noyaki: '野焼 串燒（上野）',
+  kamotonegi: 'らーめん 鴨to葱 拉麵（上野）',
+  sinsenan: '心洗庵 SinSenAn 蕎麥麵（上野）',
+  yamada: '焼肉 やまだ（上野）',
+  takichi: 'やきとん多吉 串燒（上野）',
+  magurobito: '立喰い鮨 まぐろ人（上野）',
+  edokko: '回転寿司 江戸ッ子（上野・普！）',
+  tansuke: '👍 焼肉一心たん助 厚切牛舌放題（上野）',
+  gochi: '焼肉ごち 深夜和牛（上野）',
+  gyubee: '街角酒場 牛兵衛 牛べぇ（上野・24H）',
+  kidori: '喜どり Kidori 燒鳥（上野）',
+  jugemu: '大阪じゅげむ 章魚燒（上野）',
+  sushizanmai: '壽司三昧 すしざんまい（上野）',
 }
 export const areaZh = {
   Shibuya: '澀谷',

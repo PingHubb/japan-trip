@@ -99,7 +99,7 @@ test('animal café on Dec 20 can be swapped independently without flipping day o
     const cafeStop = indoor[1].find((s) => s.cafeStop)
     assert.equal(cafeStop?.place, cafe)
     assert.equal(cafeStop?.time, '15:00')
-    assert.ok(indoor[1].some((s) => s.place === 9))
+    assert.ok(indoor[1].some((s) => s.place === 22))
     assert.equal(indoor[1].find((s) => s.choice === 'dinner')?.from, cafe)
 
     const owlOrder = buildDays({ tokyo: 1, cafe }, {})
@@ -121,14 +121,14 @@ test('every place has a Traditional Chinese name for map tooltips and labels', (
 
 test('swapping a stop replaces its place and updates the following leg origin', () => {
   const base = buildDays({}, {})
-  const lunch = base[1].find((s) => s.place === 20)
-  const swapped = buildDays({}, {}, { 1: { [lunch.id]: 31 } })
+  const lunch = base[1].find((s) => s.place === 13)
+  const swapped = buildDays({}, {}, { 1: { [lunch.id]: 'kamotonegi' } })
   const replaced = swapped[1].find((s) => s.id === lunch.id)
-  assert.equal(replaced.place, 31)
+  assert.equal(replaced.place, 'kamotonegi')
   assert.equal(replaced.swapped, true)
   assert.equal(replaced.icon, 'food')
   const nextStop = swapped[1][swapped[1].indexOf(replaced) + 1]
-  assert.equal(nextStop.from, 31)
+  assert.equal(nextStop.from, 'kamotonegi')
 })
 
 test('parseGoogleMapsInput parses URLs and coordinates, and syncCustomPlaces registers/removes them', () => {

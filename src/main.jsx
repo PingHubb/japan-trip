@@ -924,6 +924,7 @@ function Modal({ data, nested }) {
     place: 'Place details|地點詳情',
     share: 'Share your day|分享當日行程',
     add: 'Add a stop|加入地點',
+    swap: 'Replace stop|替換行程地點',
     newplace: 'Add custom place|新增自訂地點',
     plans: 'Choose a plan|選擇方案',
     note: 'Day notes|當日筆記',
@@ -976,6 +977,7 @@ function Modal({ data, nested }) {
         </div>
         <div className="modal-body">
           {type === 'stop' && <StopDetail s={s} bookDay={data.bookDay} />}
+          {type === 'swap' && <SwapStopModal s={s} bookDay={data.bookDay} />}
           {type === 'place' && <PlaceDetail p={p} />}
           {type === 'plans' && <Plans />}
           {type === 'share' && <Share />}
@@ -1224,6 +1226,12 @@ function StopDetail({ s, bookDay }) {
       </button>
       <LinkSet p={p} from={from} mode={mode} url={s.url} />
       <NearbyPreview p={p} day={days[d]} hearts={hearts} t={t} open={open} />
+      {s.icon !== 'flight' && (
+        <button className="action wide" onClick={() => open('swap', { s, bookDay: d })}>
+          <ArrowLeftRight />
+          {t('Replace with another place|替換為其他地點')}
+        </button>
+      )}
       <button
         className="btn wide"
         onClick={() => {
@@ -1264,6 +1272,159 @@ function StopDetail({ s, bookDay }) {
     </>
   )
 }
+function SwapStopModal({ s, bookDay }) {
+  const { t, d: current, days, hearts, extras, setExtras, swapStop, open, close, notify } = useTrip()
+  const dayIdx = bookDay ?? current
+  const [query, setQuery] = useState('')
+  const [kind, setKind] = useState('all')
+  const [region, setRegion] = useState('all')
+  const currentPlace = places[s.place]
+  const refPoint = places[s.from]?.point || currentPlace?.point
+
+  const regions = [
+    ['all', 'All areas|全部地區'],
+    ['ueno', 'Ueno|上野'],
+    ['shinjuku', 'Shinjuku|新宿'],
+    ['ikebukuro', 'Ikebukuro|池袋'],
+    ['akiba', 'Akihabara|秋葉原'],
+    ['shibuya', 'Shibuya / Harajuku|澀谷・原宿'],
+    ['hakuba', 'Hakuba / Tsugaike|白馬・栂池'],
+    ['matsumoto', 'Matsumoto|松本'],
+  ]
+  const matchRegion = (p, r) => {
+    if (r === 'all') return true
+    const a = (p.area || '').toLowerCase()
+    if (r === 'ueno') return a.includes('ueno')
+    if (r === 'shinjuku') return a.includes('shinjuku') || a.includes('yoyogi') || a.includes('takadanobaba')
+    if (r === 'ikebukuro') return a.includes('ikebukuro') || a.includes('otsuka')
+    if (r === 'akiba') return a.includes('akihabara') || a.includes('ochanomizu')
+    if (r === 'shibuya')
+      return (
+        a.includes('shibuya') ||
+        a.includes('harajuku') ||
+        a.includes('omotesando') ||
+        a.includes('aoyama') ||
+        a.includes('ebisu') ||
+        a.includes('daikanyama')
+      )
+    if (r === 'hakuba')
+      return a.includes('hakuba') || a.includes('tsugaike') || a.includes('happo') || a.includes('echoland') || a.includes('wadano')
+    if (r === 'matsumoto') return a.includes('matsumoto')
+    return true
+  }
+
+  const q = query.trim().toLowerCase()
+  const candidates = useMemo(() => {
+    return allPlaces
+      .filter((p) => {
+        if (p.id === 4 || String(p.id) === String(s.place)) return false
+        if (['tko', 'hkg', 'tpe', 'nrt', 'hnd'].includes(p.id)) return false
+        if (kind !== 'all' && p.kind !== kind) return false
+        if (!matchRegion(p, region)) return false
+        if (!q) return true
+        const hay = `${p.name} ${zhNames[p.id] || ''} ${p.area || ''} ${areaZh[p.area] || ''} ${p.info || ''}`.toLowerCase()
+        return hay.includes(q)
+      })
+      .map((p) => ({
+        p,
+        dist: refPoint && p.point ? km(refPoint, p.point) : 9999,
+        liked: hearts.includes(p.id),
+      }))
+      .sort((a, b) => {
+        if (a.liked !== b.liked) return a.liked ? -1 : 1
+        return a.dist - b.dist
+      })
+  }, [q, kind, region, s.place, refPoint, hearts])
+
+  const applySwap = (chosen) => {
+    if (s.custom) {
+      setExtras((prev) => ({
+        ...prev,
+        [dayIdx]: (prev[dayIdx] || []).map((x) =>
+          x.place === s.place && x.time === s.time ? { ...x, place: chosen.id } : x,
+        ),
+      }))
+      notify(`Changed stop to ${chosen.name}|已將行程改為${zhNames[chosen.id] || chosen.name}`)
+    } else {
+      swapStop(dayIdx, s.id, chosen)
+    }
+    close()
+  }
+
+  return (
+    <div className="swap-modal">
+      <div className="swap-target">
+        <span>
+          {dateLabel(dayIdx, t)} · {s.time}
+        </span>
+        <strong>{t(s.title)}</strong>
+        <small>{t('Pick any place across the whole trip — not limited to nearby.|可搜尋或揀選全旅程任何地點，唔限附近。')}</small>
+      </div>
+      <label className="search">
+        <Search />
+        <input
+          type="search"
+          value={query}
+          onChange={(e) => setQuery(e.target.value)}
+          placeholder={t('Search Ueno, Shinjuku, sushi, ramen…|搜尋上野、新宿、壽司、拉麵、LUMINE…')}
+        />
+      </label>
+      <div className="chips swap-chips">
+        {regions.map(([id, label]) => (
+          <button
+            key={id}
+            type="button"
+            className={'btn' + (region === id ? ' active' : '')}
+            onClick={() => setRegion(id)}
+          >
+            {t(label)}
+          </button>
+        ))}
+      </div>
+      <div className="chips swap-chips">
+        {[['all', 'All types|全部類別'], ...Object.entries(kindNames).filter(([k]) => k !== 'transit')].map(
+          ([id, label]) => (
+            <button
+              key={id}
+              type="button"
+              className={'btn' + (kind === id ? ' active' : '')}
+              onClick={() => setKind(id)}
+            >
+              {t(label)}
+            </button>
+          ),
+        )}
+      </div>
+      <p className="fine">
+        {t(`${candidates.length} places available|共 ${candidates.length} 個可選地點`)}
+      </p>
+      <div className="swap-list">
+        {candidates.map(({ p, dist, liked }) => (
+          <button key={p.id} type="button" className="swap-row" onClick={() => applySwap(p)}>
+            <div>
+              <strong>
+                {liked && <Heart size={13} fill="currentColor" className="liked" />} {placeName(p, t)}
+              </strong>
+              <small>
+                {placeArea(p, t)} · {t(kindNames[p.kind])}
+                {dist < 500 ? ` · ${distance(dist)}` : ''}
+              </small>
+              <p>{t(p.info)}</p>
+            </div>
+            <span className="swap-pick-pill">{t('Pick|揀呢個')}</span>
+          </button>
+        ))}
+        {!candidates.length && (
+          <p className="notice">{t('No matching places. Try clearing filters or add a custom place.|搵唔到符合地點，試下清空篩選或新增自訂地點。')}</p>
+        )}
+      </div>
+      <button type="button" className="btn wide" onClick={() => open('newplace')}>
+        <Plus size={16} />
+        {t('Add a brand-new place|新增自訂地點')}
+      </button>
+    </div>
+  )
+}
 function Favorite({ p }) {
   const { hearts, setHearts, t } = useTrip(),
     liked = hearts.includes(p.id)
@@ -1301,8 +1462,10 @@ const cafeNotes = {
   ],
 }
 function PlaceDetail({ p }) {
-  const { t, d, days, hearts, open, goTo, deleteCustomPlace, close, notify } = useTrip()
+  const { t, d, days, hearts, open, goTo, swapStop, deleteCustomPlace, close, notify } = useTrip()
   const [base, setBase] = useState(d === 0 && p.point[0] > 30 ? 30 : homes[d])
+  const [pickingSwap, setPickingSwap] = useState(false)
+  const [swapDay, setSwapDay] = useState(d)
   const origin = places[base]
   const matches = days.flatMap((day, i) => day.filter((s) => s.place === p.id).map((s) => [i, s]))
   async function copyPlace() {
@@ -1431,10 +1594,49 @@ function PlaceDetail({ p }) {
         </button>
       ))}
       {p.id !== 4 && (
-        <button className="btn wide" onClick={() => open('add', { p })}>
-          <CalendarPlus />
-          {t('Add to itinerary|加入行程')}
-        </button>
+        <>
+          <button className="btn wide" onClick={() => open('add', { p })}>
+            <CalendarPlus />
+            {t('Add to itinerary|加入行程')}
+          </button>
+          <button className="btn wide" onClick={() => setPickingSwap((v) => !v)}>
+            <ArrowLeftRight />
+            {t('Replace an itinerary stop|替換某個行程地點')}
+          </button>
+          {pickingSwap && (
+            <div className="swap-inline-box">
+              <label>
+                {t('Choose day|選擇日期')}
+                <select value={swapDay} onChange={(e) => setSwapDay(Number(e.target.value))}>
+                  {days.map((_, idx) => (
+                    <option key={idx} value={idx}>
+                      {dateLabel(idx, t)} · {t(titles[idx])}
+                    </option>
+                  ))}
+                </select>
+              </label>
+              <div className="swap-inline-stops">
+                {days[swapDay]
+                  .filter((st) => st.icon !== 'flight' && !st.custom && String(st.place) !== String(p.id))
+                  .map((st) => (
+                    <button
+                      key={st.id}
+                      type="button"
+                      className="swap-inline-btn"
+                      onClick={() => {
+                        swapStop(swapDay, st.id, p)
+                        close()
+                      }}
+                    >
+                      <span>{st.time}</span>
+                      <b>{t(st.title)}</b>
+                      <small>{t('Replace|替換')}</small>
+                    </button>
+                  ))}
+              </div>
+            </div>
+          )}
+        </>
       )}
       {p.customPlace && (
         <button
