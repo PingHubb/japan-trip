@@ -869,9 +869,11 @@ const kindToIcon = {
   transit: 'rail',
   visit: 'pin',
 }
-export function buildDays(plan, extras, swaps = {}) {
+export function buildDays(plan, extras, swaps = {}, edits = {}) {
   return itinerary(plan).map((day, d) => {
     const daySwaps = swaps?.[d] || {}
+    const hiddenSet = new Set(edits?.hidden?.[d] || [])
+    const customOrder = Array.isArray(edits?.order?.[d]) ? edits.order[d] : null
     const swappedDay = day.map((s) => {
       const replacementId = daySwaps[s.id]
       const np = replacementId != null ? places[replacementId] : null
@@ -895,20 +897,45 @@ export function buildDays(plan, extras, swaps = {}) {
       ...stop(time, place, 'pin', null, places[place].name, places[place].area, places[place].info, 'option'),
       custom: true,
     }))
-    return [...swappedDay, ...custom]
+    let merged = [...swappedDay, ...custom]
+      .filter((s) => !hiddenSet.has(s.id))
       .sort((a, b) => a.time.localeCompare(b.time))
-      .map((s, i, list) => {
-        const zone = d === 0 ? (s.time < '13:05' ? 'HKT' : s.time < '19:20' ? 'TPE' : 'JST') : 'JST'
-        if (s.custom) s = { ...s, zone }
-        if (!i && !s.custom) return s
-        const prev = list[i - 1]
-        const from = prev?.place || homes[d]
-        if (
-          s.custom ||
-          ((prev?.custom || prev?.swapped) && s.icon !== 'flight' && !(s.icon === 'rail' && s.title.includes('Azusa')))
-        )
-          return { ...s, from: from === s.place ? null : from, via: 'Check live route|查看即時路線' }
-        return s
+
+    if (customOrder && customOrder.length) {
+      const rank = new Map(customOrder.map((id, idx) => [id, idx]))
+      merged = [...merged].sort((a, b) => {
+        const ra = rank.has(a.id) ? rank.get(a.id) : 9999
+        const rb = rank.has(b.id) ? rank.get(b.id) : 9999
+        if (ra !== rb) return ra - rb
+        return a.time.localeCompare(b.time)
       })
+    }
+
+    const hasEdits = hiddenSet.size > 0 || !!(customOrder && customOrder.length)
+    return merged.map((s, i, list) => {
+      const zone = d === 0 ? (s.time < '13:05' ? 'HKT' : s.time < '19:20' ? 'TPE' : 'JST') : 'JST'
+      if (s.custom) s = { ...s, zone }
+      if (!i) {
+        if (!s.custom && !hasEdits) return s
+        if (hasEdits && s.icon !== 'flight') return { ...s, from: null, via: '' }
+        return s
+      }
+      const prev = list[i - 1]
+      const from = prev?.place || homes[d]
+      const nextFrom = from === s.place ? null : from
+      const isFixedRail = s.icon === 'rail' && s.title.includes('Azusa')
+      if (
+        s.custom ||
+        ((prev?.custom || prev?.swapped || hasEdits) && s.icon !== 'flight' && !isFixedRail)
+      ) {
+        const changedOrigin = String(nextFrom ?? '') !== String(s.from ?? '')
+        return {
+          ...s,
+          from: nextFrom,
+          via: changedOrigin || s.custom || prev?.custom || prev?.swapped ? 'Check live route|查看即時路線' : s.via,
+        }
+      }
+      return s
+    })
   })
 }

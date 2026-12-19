@@ -27,6 +27,8 @@ import {
   ExternalLink,
   Heart,
   ArrowRight,
+  ArrowUp,
+  ArrowDown,
   ArrowLeftRight,
   Search,
   LocateFixed,
@@ -202,6 +204,7 @@ function App() {
     [plan, setPlan] = useSaved('plan', {}),
     [extras, setExtras] = useSaved('extra', {}),
     [swaps, setSwaps] = useSaved('swaps', {}),
+    [edits, setEdits] = useSaved('edits', {}),
     [customPlaces, setCustomPlaces] = useSaved('customPlaces', []),
     [hearts, setHearts] = useSaved('hearts', picks),
     [done, setDone] = useSaved('done', {}),
@@ -228,7 +231,7 @@ function App() {
     tabs = useRef()
   const t = (text = '') => text.split('|')[zh ? 1 : 0] || text.split('|')[0]
   syncCustomPlaces(customPlaces)
-  const days = useMemo(() => buildDays(plan, extras, swaps), [plan, extras, swaps, customPlaces])
+  const days = useMemo(() => buildDays(plan, extras, swaps, edits), [plan, extras, swaps, edits, customPlaces])
   const day = days[d],
     flight = d === 0 || d === 8
   const pins = dayPins(day),
@@ -293,6 +296,51 @@ function App() {
     })
     notify('Restored original stop|已還原原本行程')
   }
+  const moveStop = (dayIndex, stopId, delta) => {
+    const currentList = days[dayIndex].map((item) => item.id)
+    const idx = currentList.indexOf(stopId)
+    const nextIdx = idx + delta
+    if (idx < 0 || nextIdx < 0 || nextIdx >= currentList.length) return
+    const nextOrder = [...currentList]
+    ;[nextOrder[idx], nextOrder[nextIdx]] = [nextOrder[nextIdx], nextOrder[idx]]
+    setEdits((prev) => ({
+      ...prev,
+      order: { ...(prev.order || {}), [dayIndex]: nextOrder },
+    }))
+    notify(delta < 0 ? 'Moved stop up|已將行程向上移' : 'Moved stop down|已將行程向下移')
+  }
+  const deleteStop = (dayIndex, stopObj) => {
+    if (stopObj.custom) {
+      setExtras((prev) => ({
+        ...prev,
+        [dayIndex]: (prev[dayIndex] || []).filter((x) => x.place !== stopObj.place || x.time !== stopObj.time),
+      }))
+    } else {
+      setEdits((prev) => {
+        const prevHidden = prev.hidden?.[dayIndex] || []
+        const nextHidden = prevHidden.includes(stopObj.id) ? prevHidden : [...prevHidden, stopObj.id]
+        const prevOrder = prev.order?.[dayIndex]
+        const nextOrder = Array.isArray(prevOrder) ? prevOrder.filter((id) => id !== stopObj.id) : prevOrder
+        return {
+          ...prev,
+          hidden: { ...(prev.hidden || {}), [dayIndex]: nextHidden },
+          ...(nextOrder ? { order: { ...(prev.order || {}), [dayIndex]: nextOrder } } : {}),
+        }
+      })
+    }
+    setDone((prev) => ({ ...prev, [dayIndex + '-' + stopObj.id]: false }))
+    notify('Stop deleted|已刪除行程')
+  }
+  const resetDayEdits = (dayIndex) => {
+    setEdits((prev) => {
+      const nextHidden = { ...(prev.hidden || {}) }
+      const nextOrder = { ...(prev.order || {}) }
+      delete nextHidden[dayIndex]
+      delete nextOrder[dayIndex]
+      return { ...prev, hidden: nextHidden, order: nextOrder }
+    })
+    notify('Restored day order & deleted stops|已還原當日原本次序同已刪行程')
+  }
   const addCustomPlace = (item) => {
     const id = 'custom-' + Date.now()
     const next = [...customPlaces, { ...item, id }]
@@ -324,6 +372,7 @@ function App() {
     setPlan(incomingSync.plan || {})
     setSwaps(incomingSync.swaps || {})
     setExtras(incomingSync.extras || {})
+    if (incomingSync.edits) setEdits(incomingSync.edits)
     syncCustomPlaces(incomingSync.customPlaces || [])
     setCustomPlaces(incomingSync.customPlaces || [])
     if (incomingSync.expenses?.length) setExpenses(incomingSync.expenses)
@@ -357,6 +406,10 @@ function App() {
     swaps,
     swapStop,
     restoreStop,
+    edits,
+    moveStop,
+    deleteStop,
+    resetDayEdits,
     customPlaces,
     addCustomPlace,
     deleteCustomPlace,
@@ -527,6 +580,10 @@ function Schedule() {
     setDone,
     notify,
     swapStop,
+    edits,
+    moveStop,
+    deleteStop,
+    resetDayEdits,
     customPlaces,
     weather,
     expenses,
@@ -535,6 +592,8 @@ function Schedule() {
   const wInfo = dayWeather ? weatherMeta(dayWeather.code) : null
   const [mapView, setMapView] = useState(false)
   const [ground, setGround] = useState(false)
+  const [editMode, setEditMode] = useState(false)
+  const hasDayEdits = !!(edits?.hidden?.[d]?.length || edits?.order?.[d]?.length)
   const swipe = useRef(null)
   const isToday = d === today()
   const nowTime = isToday ? jstNowHHMM() : null
@@ -720,7 +779,7 @@ function Schedule() {
           onTouchStart={onTouchStart}
           onTouchEnd={onTouchEnd}
         >
-          {day.map((s) => {
+          {day.map((s, idx) => {
             const Icon = icons[s.icon],
               p = places[s.place],
               prev = places[s.from]
@@ -789,18 +848,49 @@ function Schedule() {
                     </div>
                     <ChevronRight className="more" size={19} />
                   </button>
-                  {canNav && (
-                    <a
-                      className="card-nav"
-                      href={directions(p, prev, mode)}
-                      target="_blank"
-                      rel="noreferrer"
-                      aria-label={t('Directions to |導航去 ') + placeName(p, t)}
-                      title={t('Google Maps directions|一鍵導航')}
-                    >
-                      <Navigation size={16} />
-                      <span>{t('Go|導航')}</span>
-                    </a>
+                  {editMode ? (
+                    <div className="card-edit-controls">
+                      <button
+                        type="button"
+                        className="edit-mini"
+                        disabled={idx === 0}
+                        aria-label={t('Move up|上移')}
+                        onClick={() => moveStop(d, s.id, -1)}
+                      >
+                        <ArrowUp size={16} />
+                      </button>
+                      <button
+                        type="button"
+                        className="edit-mini"
+                        disabled={idx === day.length - 1}
+                        aria-label={t('Move down|下移')}
+                        onClick={() => moveStop(d, s.id, 1)}
+                      >
+                        <ArrowDown size={16} />
+                      </button>
+                      <button
+                        type="button"
+                        className="edit-mini danger"
+                        aria-label={t('Delete stop|刪除行程')}
+                        onClick={() => deleteStop(d, s)}
+                      >
+                        <Trash2 size={15} />
+                      </button>
+                    </div>
+                  ) : (
+                    canNav && (
+                      <a
+                        className="card-nav"
+                        href={directions(p, prev, mode)}
+                        target="_blank"
+                        rel="noreferrer"
+                        aria-label={t('Directions to |導航去 ') + placeName(p, t)}
+                        title={t('Google Maps directions|一鍵導航')}
+                      >
+                        <Navigation size={16} />
+                        <span>{t('Go|導航')}</span>
+                      </a>
+                    )
                   )}
                 </div>
               </article>
@@ -818,6 +908,19 @@ function Schedule() {
             <Plus />
             {t('Add stop|加地點')}
           </button>
+          <button
+            className={'btn' + (editMode ? ' active' : '')}
+            onClick={() => setEditMode((v) => !v)}
+          >
+            <ArrowLeftRight />
+            {t(editMode ? 'Done editing|完成編輯' : 'Reorder / Delete|改次序／刪除')}
+          </button>
+          {hasDayEdits && (
+            <button className="btn" onClick={() => resetDayEdits(d)}>
+              <RefreshCw />
+              {t('Restore day|還原當日行程')}
+            </button>
+          )}
           <button className="btn" onClick={() => open('note')}>
             <NotebookPen />
             {t('Day notes|當日筆記')}
@@ -1128,11 +1231,15 @@ function StopDetail({ s, bookDay }) {
     extras,
     setExtras,
     restoreStop,
+    moveStop,
+    deleteStop,
     close,
     open,
     notify,
   } = useTrip()
   const d = bookDay ?? current
+  const dayList = days[d] || []
+  const stopIdx = dayList.findIndex((item) => item.id === s.id)
   const k = d + '-' + s.id,
     p = places[s.place],
     from = places[s.from]
@@ -1255,20 +1362,39 @@ function StopDetail({ s, bookDay }) {
           {t('Restore original stop|還原原本行程')}
         </button>
       )}
-      {s.custom && (
-        <button
-          className="btn wide danger"
-          onClick={() => {
-            setExtras({ ...extras, [d]: extras[d].filter((x) => x.place !== s.place || x.time !== s.time) })
-            setDone({ ...done, [k]: false })
-            close()
-            notify('Stop removed|已移除地點')
-          }}
-        >
-          <Trash2 />
-          {t('Remove this extra stop|移除額外地點')}
-        </button>
+      {stopIdx >= 0 && (
+        <div className="reorder-pair">
+          <button
+            type="button"
+            className="btn"
+            disabled={stopIdx <= 0}
+            onClick={() => moveStop(d, s.id, -1)}
+          >
+            <ArrowUp size={16} />
+            {t('Move earlier|移上一個')}
+          </button>
+          <button
+            type="button"
+            className="btn"
+            disabled={stopIdx >= dayList.length - 1}
+            onClick={() => moveStop(d, s.id, 1)}
+          >
+            <ArrowDown size={16} />
+            {t('Move later|移下一個')}
+          </button>
+        </div>
       )}
+      <button
+        type="button"
+        className="btn wide danger"
+        onClick={() => {
+          deleteStop(d, s)
+          close()
+        }}
+      >
+        <Trash2 />
+        {t('Delete this stop|刪除此行程')}
+      </button>
     </>
   )
 }
@@ -1985,7 +2111,7 @@ function Plans() {
   )
 }
 function Share() {
-  const { t, d, day, notes, plan, swaps, extras, customPlaces, expenses } = useTrip()
+  const { t, d, day, notes, plan, swaps, edits, extras, customPlaces, expenses } = useTrip()
   const [message, set] = useState('')
   const link = location.origin + location.pathname + '?day=' + (d + 1)
   const syncLink =
@@ -1994,7 +2120,14 @@ function Share() {
     '?day=' +
     (d + 1) +
     '#sync=' +
-    encodeTripSync({ plan, swaps, extras, customPlaces, expenses })
+    encodeTripSync({
+      plan,
+      swaps,
+      ...(edits?.hidden || edits?.order ? { edits } : {}),
+      extras,
+      customPlaces,
+      expenses,
+    })
   const text = [
     dateLabel(d, t) + ' · ' + t(titles[d]),
     ...day.map(

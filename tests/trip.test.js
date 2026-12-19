@@ -247,3 +247,25 @@ test('travelAdvice recommends walk time and best transport line for Tokyo and Ha
   assert.equal(hakubaShuttle.bestMode, 'driving')
   assert.ok(hakubaShuttle.headline.includes('白馬接駁巴士或的士'))
 })
+
+test('deleting and reordering stops updates the day list and recalculates leg origins', () => {
+  const base = buildDays({}, {})
+  const day2 = base[1]
+  const lunch = day2.find((s) => s.place === 13)
+  const cafe = day2.find((s) => s.cafeStop)
+
+  const afterDelete = buildDays({}, {}, {}, { hidden: { 1: [lunch.id] } })
+  assert.equal(afterDelete[1].length, day2.length - 1)
+  assert.ok(!afterDelete[1].some((s) => s.id === lunch.id))
+  const cafeAfterDel = afterDelete[1].find((s) => s.id === cafe.id)
+  assert.equal(cafeAfterDel.from, 22)
+
+  const reorderedIds = day2.map((s) => s.id)
+  const li = reorderedIds.indexOf(lunch.id)
+  const ci = reorderedIds.indexOf(cafe.id)
+  ;[reorderedIds[li], reorderedIds[ci]] = [reorderedIds[ci], reorderedIds[li]]
+  const afterReorder = buildDays({}, {}, {}, { order: { 1: reorderedIds } })
+  assert.equal(afterReorder[1][li].id, cafe.id)
+  assert.equal(afterReorder[1][ci].id, lunch.id)
+  assert.equal(afterReorder[1][ci].from, cafe.place)
+})

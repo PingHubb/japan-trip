@@ -3873,3 +3873,47 @@ dialog.nearby {
   font-weight: 720;
   color: var(--accent);
 }
+
+/* Reorder & delete stop controls (iPhone touch-friendly >=40px) */
+.card-edit-controls {
+  display: flex;
+  flex-direction: column;
+  gap: 5px;
+  flex: none;
+  justify-content: center;
+}
+.edit-mini {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 40px;
+  height: 40px;
+  border-radius: 12px;
+  border: 1px solid rgba(35, 72, 100, 0.16);
+  background: #fff;
+  color: #163044;
+}
+.edit-mini:disabled {
+  opacity: 0.35;
+}
+.edit-mini.danger {
+  color: #c2392d;
+  border-color: rgba(194, 57, 45, 0.25);
+  background: #fff5f4;
+}
+.reorder-pair {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 10px;
+  margin-top: 10px;
+}
+.reorder-pair .btn {
+  width: 100%;
+  justify-content: center;
+  min-height: 44px;
+}
+.end-tools .btn.active {
+  background: var(--accent);
+  color: #fff;
+  border-color: var(--accent);
+}

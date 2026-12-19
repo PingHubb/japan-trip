@@ -19,6 +19,7 @@ export function decodeTripSync(raw = '') {
       plan: data.plan && typeof data.plan === 'object' ? data.plan : {},
       swaps: data.swaps && typeof data.swaps === 'object' ? data.swaps : {},
       extras: data.extras && typeof data.extras === 'object' ? data.extras : {},
+      ...(data.edits && typeof data.edits === 'object' ? { edits: data.edits } : {}),
       customPlaces: Array.isArray(data.customPlaces) ? data.customPlaces : [],
       expenses: Array.isArray(data.expenses) ? data.expenses : [],
     }
